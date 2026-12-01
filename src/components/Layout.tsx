@@ -291,6 +291,13 @@ export function Layout() {
               <span>แผนกงานบริหารงานบุคคล</span>
               <ExternalLink size={14} aria-hidden="true" />
             </a>
+            <a className="footer-official-link" href="https://rmd.kkc.rmuti.ac.th/%E0%B8%97%E0%B8%B3%E0%B9%80%E0%B8%99%E0%B8%B5%E0%B8%A2%E0%B8%9A%E0%B8%9C%E0%B8%B9%E0%B9%89%E0%B8%B9%E0%B8%9A%E0%B8%A3%E0%B8%B4%E0%B8%AB%E0%B8%B2%E0%B8%A3/%E0%B9%81%E0%B8%9C%E0%B8%99%E0%B8%81%E0%B8%9A%E0%B8%A3%E0%B8%B4%E0%B8%AB%E0%B8%B2%E0%B8%A3%E0%B8%87%E0%B8%B2%E0%B8%99%E0%B8%9A%E0%B8%B8%E0%B8%84%E0%B8%84%E0%B8%A5-2/"
+              target="_blank" rel="noopener noreferrer"
+              aria-label="เว็บไซต์แผนกงานบริหารงานบุคคล (เปิดแท็บใหม่)">
+              <Globe size={18} aria-hidden="true" />
+              <span>เว็บไซต์งานบุคคล</span>
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
           </nav>
           <div className="footer-trust-info">
             <span className="footer-privacy-note">
