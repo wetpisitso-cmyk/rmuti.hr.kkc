@@ -8,7 +8,6 @@ import {
   Menu,
   X,
   LogOut,
-  LogIn,
   LayoutDashboard,
   Files,
   Archive,
@@ -292,10 +291,6 @@ export function Layout() {
               <span>แผนกงานบริหารงานบุคคล</span>
               <ExternalLink size={14} aria-hidden="true" />
             </a>
-            <Link className="footer-admin-link" to="/admin/login">
-              <LogIn size={17} aria-hidden="true" />
-              <span>เข้าสู่ระบบ Admin</span>
-            </Link>
           </nav>
           <div className="footer-trust-info">
             <span className="footer-privacy-note">
