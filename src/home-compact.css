@@ -1,0 +1,148 @@
+/* Compact, consistent homepage dimensions. Presentation only; do not scale
+   the document or modify applicant/staff routes. Loaded after legacy themes. */
+.rmuti-apple-home {
+  --home-width: 1180px;
+  --home-gutter: 40px;
+  --home-gap: 16px;
+}
+body:has(.rmuti-apple-home) .header .header-inner {
+  width: calc(100% - 40px);
+  max-width: 1180px;
+  margin-top: 10px;
+  min-height: 64px;
+  height: auto;
+  padding: 6px 16px;
+}
+body:has(.rmuti-apple-home) .header .header-brand > .header-crest {
+  height: 46px !important;
+  max-height: 46px !important;
+  max-width: 44px !important;
+}
+body:has(.rmuti-apple-home) .header .main-nav { gap: clamp(8px, 1vw, 16px); }
+body:has(.rmuti-apple-home) .header .main-nav > .btn { min-height: 38px; padding: 8px 14px; }
+.rmuti-apple-home .hero-inner,
+.rmuti-apple-home .home-stats-strip,
+.rmuti-apple-home .home-content-sections.container.section,
+.rmuti-apple-home .home-steps-section,
+.rmuti-apple-home .recruitment-calendar-section,
+.rmuti-apple-home > .campus-map-section,
+.rmuti-apple-home .home-feature-grid,
+.rmuti-apple-home .home-quick-heading {
+  box-sizing: border-box;
+  width: calc(100% - var(--home-gutter));
+  max-width: var(--home-width);
+  min-width: 0;
+  margin-inline: auto;
+}
+.rmuti-apple-home .hero-inner {
+  min-height: 0;
+  padding: 100px 0 48px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .92fr);
+  gap: 28px;
+}
+.rmuti-apple-home .hero::after { bottom: -128px; height: 154px; }
+.rmuti-apple-home .hero-tag { margin-bottom: 12px; letter-spacing: .15em; }
+.rmuti-apple-home .hero h1 {
+  font-size: clamp(32px, 3.65vw, 50px);
+  line-height: 1.28;
+  letter-spacing: -.035em;
+  margin-bottom: 10px;
+}
+.rmuti-apple-home .hero-subtitle { font-size: clamp(17px, 1.65vw, 22px); }
+.rmuti-apple-home .hero p { font-size: 14px; line-height: 1.65; }
+.rmuti-apple-home .hero-support-copy { margin-top: 8px !important; }
+.rmuti-apple-home .hero-actions { gap: 9px; margin-top: 16px; flex-wrap: wrap; }
+.rmuti-apple-home .hero-actions .btn,
+.rmuti-apple-home .hero-actions .line-oa-hero { min-height: 44px; padding: 9px 15px; font-size: 13px; }
+.rmuti-apple-home .hero-caption { margin-top: 12px; }
+.rmuti-apple-home .campus-visual { min-width: 0; width: 100%; padding: 0; }
+.rmuti-apple-home .campus-photo-frame { aspect-ratio: 1.9; border-radius: 22px; }
+.rmuti-apple-home .home-stats-strip {
+  margin-top: 12px;
+  margin-bottom: var(--home-gap);
+  padding: 9px;
+  gap: 9px;
+  border-radius: 20px;
+  grid-template-columns: minmax(0, .85fr) repeat(3, minmax(0, 1fr));
+}
+.rmuti-apple-home .home-stat-intro { padding: 10px; }
+.rmuti-apple-home .home-stat-intro strong { font-size: 15px; }
+.rmuti-apple-home .home-stat-pill { min-height: 88px; padding: 11px; gap: 8px; border-radius: 15px; }
+.rmuti-apple-home .home-stat-pill .home-stat-number { font-size: 29px !important; }
+.rmuti-apple-home .home-stat-pill .home-stat-icon { width: 38px; height: 38px; flex-basis: 38px; border-radius: 12px; }
+.rmuti-apple-home .home-stat-pill .home-stat-icon svg { width: 23px; height: 23px; }
+.rmuti-apple-home .home-stat-pill .home-stat-status-text { font-size: 17px; }
+.rmuti-apple-home .recruitment-calendar-section { margin-top: 0; margin-bottom: var(--home-gap); border-radius: 18px; }
+.rmuti-apple-home .recruitment-calendar-style-b .recruitment-calendar-b-hero { min-height: 88px; padding: 14px 20px; }
+.rmuti-apple-home .recruitment-calendar-style-b .recruitment-calendar-heading-icon { width: 46px; height: 46px; flex-basis: 46px; }
+.rmuti-apple-home .recruitment-calendar-style-b .recruitment-calendar-heading-text h2 { font-size: 25px; }
+.rmuti-apple-home .recruitment-calendar-b-hero-art { width: 72px; height: 72px; }
+.rmuti-apple-home .recruitment-calendar-b-overview { padding: 10px 12px; }
+.rmuti-apple-home .recruitment-calendar-b-stat { padding: 9px 10px; }
+.rmuti-apple-home .recruitment-calendar-style-b .recruitment-calendar-layout { margin-inline: 12px; gap: 12px; }
+.rmuti-apple-home .recruitment-calendar-style-b .recruitment-month-header,
+.rmuti-apple-home .recruitment-calendar-style-b .recruitment-calendar-detail-head { min-height: 58px; padding: 9px 12px; }
+.rmuti-apple-home .recruitment-calendar-style-b .recruitment-day { height: 54px; }
+.rmuti-apple-home .recruitment-calendar-style-b .recruitment-calendar-items { min-height: 160px; max-height: 355px; padding: 10px; }
+.rmuti-apple-home .recruitment-calendar-b-footer { margin: 12px 12px 0; padding: 9px; }
+.rmuti-apple-home .home-content-sections.container.section {
+  padding: 0;
+  margin-top: 0;
+  margin-bottom: var(--home-gap);
+  gap: var(--home-gap);
+  grid-template-areas: "results" "news";
+}
+.rmuti-apple-home .home-content-frame { padding: 16px; border-radius: 18px; }
+.rmuti-apple-home .home-results-heading,
+.rmuti-apple-home .home-news-frame > .page-title,
+.rmuti-apple-home .home-steps-heading { padding: 10px 12px; margin-bottom: 12px; gap: 10px; }
+.rmuti-apple-home .home-results-heading h2,
+.rmuti-apple-home .home-content-frame > .page-title h1,
+.rmuti-apple-home .home-steps-heading h2 { font-size: clamp(20px, 2vw, 25px); }
+.rmuti-apple-home .home-results-frame .job-grid { gap: 12px; }
+.rmuti-apple-home .home-results-frame .job-card { min-width: 0; padding: 14px; border-radius: 14px; }
+.rmuti-apple-home .home-results-frame .job-card h3 { font-size: 18px; line-height: 1.5; }
+.rmuti-apple-home .home-results-frame .job-card p { font-size: 13px; }
+.rmuti-apple-home .home-results-frame .job-card-actions > a { min-height: 40px; padding: 8px 12px; }
+.rmuti-apple-home .home-news-frame { margin-top: 0; }
+.rmuti-apple-home .home-news-frame .news-grid { gap: 12px; }
+.rmuti-apple-home .home-news-frame .news-card { padding: 12px; gap: 7px; }
+.rmuti-apple-home .home-news-frame .announcement-card-banner { max-height: 180px; }
+.rmuti-apple-home .home-steps-section { padding: 16px; margin-bottom: var(--home-gap); }
+.rmuti-apple-home .home-step { padding: 14px; gap: 9px; border-radius: 14px; }
+.rmuti-apple-home > .campus-map-section { margin-bottom: 28px; }
+.rmuti-apple-home .campus-map-card { padding: 16px; border-radius: 18px; }
+.rmuti-apple-home .campus-map-heading { margin-bottom: 12px; }
+.rmuti-apple-home .campus-map-preview { padding: 8px; }
+.rmuti-apple-home .campus-map-preview > img { max-height: 460px; object-fit: contain; }
+body:has(.rmuti-apple-home) .footer .footer-inner { max-width: 1180px; width: calc(100% - 40px); }
+@media (max-width: 1100px) {
+  .rmuti-apple-home .home-stats-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rmuti-apple-home .home-stat-intro { grid-column: 1 / -1; padding: 4px 8px; }
+}
+@media (max-width: 800px) {
+  .rmuti-apple-home { --home-gutter: 28px; --home-gap: 12px; }
+  body:has(.rmuti-apple-home) .header .header-inner { width: calc(100% - 28px); min-height: 64px !important; height: 64px !important; }
+  .rmuti-apple-home .hero-inner { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 92px; padding-bottom: 36px; }
+  .rmuti-apple-home .hero h1 { font-size: clamp(29px, 5.5vw, 42px); }
+  .rmuti-apple-home .campus-visual { max-width: 100%; }
+  .rmuti-apple-home .campus-photo-frame { aspect-ratio: 2.1; }
+}
+@media (max-width: 590px) {
+  .rmuti-apple-home { --home-gutter: 24px; }
+  body:has(.rmuti-apple-home) .header .header-inner { width: calc(100% - 24px); padding-inline: 12px; }
+  .rmuti-apple-home .hero-inner { padding-top: 88px; padding-bottom: 30px; }
+  .rmuti-apple-home .hero h1 { font-size: clamp(27px, 7vw, 36px); }
+  .rmuti-apple-home .hero-actions .btn, .rmuti-apple-home .hero-actions .line-oa-hero { min-height: 44px; }
+  .rmuti-apple-home .campus-photo-frame { aspect-ratio: 1.8; border-radius: 16px; }
+  .rmuti-apple-home .home-stats-strip { grid-template-columns: minmax(0, 1fr); padding: 8px; }
+  .rmuti-apple-home .home-stat-intro { grid-column: auto; }
+  .rmuti-apple-home .home-stat-pill { min-height: 76px; }
+  .rmuti-apple-home .home-content-frame, .rmuti-apple-home .home-steps-section, .rmuti-apple-home .campus-map-card { padding: 12px; }
+  .rmuti-apple-home .recruitment-calendar-style-b .recruitment-calendar-b-hero { min-height: 82px; padding: 12px; }
+  .rmuti-apple-home .recruitment-calendar-style-b .recruitment-calendar-heading-text h2 { font-size: 21px; }
+  .rmuti-apple-home .recruitment-calendar-style-b .recruitment-day { height: 49px; }
+  .rmuti-apple-home .recruitment-calendar-b-stat { padding: 8px 6px; }
+  .rmuti-apple-home .recruitment-calendar-style-b .recruitment-calendar-layout { margin-inline: 8px; }
+  .rmuti-apple-home .campus-map-preview > img { max-height: 320px; }
+}
