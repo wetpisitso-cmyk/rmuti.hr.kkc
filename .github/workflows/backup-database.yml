@@ -44,16 +44,79 @@ jobs:
           done
           if (( missing != 0 )); then exit 2; fi
           echo "All required settings present; connectivity, upload and restore are not verified."
+      - name: Validate setting formats without exposing credentials
+        shell: bash
+        env:
+          DB_URL: ${{ secrets.RMUTI_BACKUP_DATABASE_URL }}
+          DRIVE_JSON_B64: ${{ secrets.RMUTI_BACKUP_GDRIVE_SERVICE_ACCOUNT_BASE64 }}
+          FOLDER_ID: ${{ secrets.RMUTI_BACKUP_GDRIVE_FOLDER_ID }}
+        run: |
+          python3 - <<'PY'
+          import os, json, base64, re
+          from urllib.parse import urlsplit, unquote
+          def check(label, validate):
+              try:
+                  ok = validate()
+              except Exception:
+                  ok = False
+              if not ok:
+                  raise SystemExit(f"::error::Invalid format: {label}")
+              print(f"Format OK: {label}")
+          def db():
+              u = urlsplit(os.environ["DB_URL"].strip())
+              return (u.scheme in ("postgres", "postgresql")
+                      and u.path == "/postgres" and u.port == 5432
+                      and bool(u.password)
+                      and "YOUR-DATABASE-PASSWORD" not in unquote(u.password)
+                      and ((u.hostname == "db.rioukmxrgaknayltxxyk.supabase.co" and u.username == "postgres")
+                           or (u.hostname and u.hostname.endswith(".pooler.supabase.com") and u.username == "postgres.rioukmxrgaknayltxxyk")))
+          def drive():
+              d = json.loads(base64.b64decode(os.environ["DRIVE_JSON_B64"], validate=True))
+              return (d.get("type") == "service_account"
+                      and d.get("project_id") == "rmuti-kkc"
+                      and bool(d.get("client_email"))
+                      and bool(d.get("private_key_id"))
+                      and d.get("private_key", "").startswith("-----BEGIN PRIVATE KEY-----"))
+          check("Database URL", db)
+          check("Service Account JSON Base64", drive)
+          check("Drive folder ID", lambda: bool(re.fullmatch(r"[A-Za-z0-9_-]{15,}", os.environ["FOLDER_ID"])))
+          PY
+      - name: Install pinned age with post-quantum recipient support
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/age-bin"
+          GOBIN="$RUNNER_TEMP/age-bin" GOTOOLCHAIN=go1.27.0 go install filippo.io/age/cmd/age@v1.4.0
+          "$RUNNER_TEMP/age-bin/age" --version
+          echo "$RUNNER_TEMP/age-bin" >> "$GITHUB_PATH"
+      - name: Test encryption with configured public recipient
+        shell: bash
+        env:
+          BACKUP_AGE_RECIPIENT: ${{ secrets.RMUTI_BACKUP_AGE_RECIPIENT }}
+        run: |
+          if ! printf 'Configuration check only\n' | age -r "$BACKUP_AGE_RECIPIENT" -o "$RUNNER_TEMP/recipient-check.age" 2>/dev/null; then
+            echo "::error::Invalid or unsupported age recipient"
+            exit 2
+          fi
+          test -s "$RUNNER_TEMP/recipient-check.age"
+          rm -f "$RUNNER_TEMP/recipient-check.age"
+          echo "Public recipient encryption check passed. Database connectivity, Drive upload and restore remain unverified."
   encrypted-backup:
     if: ${{ (github.event_name == 'schedule' && vars.RMUTI_BACKUP_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && inputs.operation == 'test-backup') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - name: Install encryption and Drive upload clients
+      - name: Install pinned age with post-quantum recipient support
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/age-bin"
+          GOBIN="$RUNNER_TEMP/age-bin" GOTOOLCHAIN=go1.27.0 go install filippo.io/age/cmd/age@v1.4.0
+          "$RUNNER_TEMP/age-bin/age" --version
+          echo "$RUNNER_TEMP/age-bin" >> "$GITHUB_PATH"
+      - name: Install Drive upload client
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends age rclone
+          sudo apt-get install -y --no-install-recommends rclone
       - name: Dump, inspect, encrypt, and verify remote backup
         run: bash scripts/backup-database.sh
         env:
