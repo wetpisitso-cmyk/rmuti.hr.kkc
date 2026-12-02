@@ -16,11 +16,23 @@ export function qualificationDocumentLabel(level: string): string {
   return "สำเนาปริญญาบัตร/ใบรับรองคุณวุฒิ — " + level;
 }
 
+export const PAYMENT_DOCUMENT_LABEL = "หลักฐานการชำระเงินค่าธรรมเนียมการสมัครสอบ";
+
+export function transcriptDocumentLabel(level: string): string {
+  const suffix = level === "ปวช." || level === "ปวส." ? educationLevelLabel(level) + " (" + level + ")" : level;
+  return "สำเนาใบรายงานผลการศึกษา (Transcript)" + (suffix ? " — " + suffix : "");
+}
+
 export function educationDocumentLabel(label: string): string {
+  if (["payment", "สลิปชำระเงิน", "สลิปการชำระเงิน", "หลักฐานชำระเงิน", "หลักฐานการชำระเงิน"].includes(label)) return PAYMENT_DOCUMENT_LABEL;
+  if (label === "ใบรายงานผลการศึกษา (Transcript)" || label === "ใบรายงานผลการศึกษา") return transcriptDocumentLabel("");
   // Old signed snapshots keep their original values; only the display is normalized.
   for (const level of EDUCATION_LEVELS) {
     if (label === "หลักฐานคุณวุฒิ — " + level || label === "หลักฐานคุณวุฒิ — " + educationLevelLabel(level)) {
       return qualificationDocumentLabel(level);
+    }
+    if (label === "ใบรายงานผลการศึกษา — " + level || label === "ใบรายงานผลการศึกษา — " + educationLevelLabel(level)) {
+      return transcriptDocumentLabel(level);
     }
   }
   return label.replace(/ — (ปวช\.|ปวส\.)$/, (_, level: string) => " — " + educationLevelLabel(level));
@@ -51,6 +63,6 @@ export function educationDocuments(docs: DocRequirement[], levels: string[]): Do
   const other = docs.filter(d => !/^(degree|transcript)_[123]$/.test(d.key)).map(d => /^(degree|transcript)$/.test(d.key) ? { ...d, required: false } : d);
   return [...other, ...levels.flatMap((level, i) => [
     { key: "degree_" + (i + 1), label: qualificationDocumentLabel(level), required: true },
-    { key: "transcript_" + (i + 1), label: "ใบรายงานผลการศึกษา — " + educationLevelLabel(level), required: true },
+    { key: "transcript_" + (i + 1), label: transcriptDocumentLabel(level), required: true },
   ])];
 }

@@ -1,4 +1,4 @@
-import { educationDocumentLabel } from "./required-education";
+import { educationDocumentLabel, PAYMENT_DOCUMENT_LABEL } from "./required-education";
 import { getApplication, signedFile } from "../services/api";
 import type { AppDocument, Application } from "../types/models";
 import { dateTH } from "./format";
@@ -88,7 +88,7 @@ export async function downloadApplicantDocumentsPdf(applicationId:string,onProgr
   for(const p of result.payments){
     const path=String(p.slip_path||"");
     if(path && !existing.has(path)){
-      all.push({id:String(p.id),application_id:applicationId,document_type:"payment",storage_path:path,file_name:"หลักฐานชำระเงิน",mime_type:"",size_bytes:0,uploaded_at:String(p.created_at||"")});
+      all.push({id:String(p.id),application_id:applicationId,document_type:"payment",storage_path:path,file_name:PAYMENT_DOCUMENT_LABEL,mime_type:"",size_bytes:0,uploaded_at:String(p.created_at||"")});
       existing.add(path);
     }
   }
@@ -108,7 +108,7 @@ export async function downloadApplicantDocumentsPdf(applicationId:string,onProgr
       portrait=await loadPortrait(photoBytes);
     }catch(e){throw new Error(`ไม่สามารถเปิดรูปถ่ายผู้สมัคร: ${e instanceof Error?e.message:"เกิดข้อผิดพลาด"}`);}
   }
-  const descriptors=all.map((doc,i)=>`${i+1}. ${educationDocumentLabel(a.job_positions?.required_documents?.find(r=>r.key===doc.document_type)?.label || (doc.document_type==="payment"?"หลักฐานชำระเงิน":doc.document_type))} — ${doc.file_name}`);
+  const descriptors=all.map((doc,i)=>`${i+1}. ${educationDocumentLabel(a.job_positions?.required_documents?.find(r=>r.key===doc.document_type)?.label || doc.document_type)} — ${doc.file_name}`);
   const cover=await pdf.embedPng(coverPng(fullname,[
     "เลขผู้สมัคร: "+(a.application_number||"ยังไม่ได้รับเลขผู้สมัคร"),
     "ตำแหน่ง: "+(a.job_positions?.title||"—"),

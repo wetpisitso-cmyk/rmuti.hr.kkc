@@ -43,7 +43,7 @@ const title: Record<Table, string> = {
 };
 const documentOptions: [string,string][] = [
   ["degree","หนังสือรับรองคุณวุฒิ / ปริญญาบัตร"],
-  ["transcript","ใบรายงานผลการศึกษา (Transcript)"],
+  ["transcript","สำเนาใบรายงานผลการศึกษา (Transcript)"],
   ["photo","รูปถ่ายหน้าตรง 3 × 4 ซม."],
   ["house_registration","สำเนาทะเบียนบ้าน"],
   ["id_card","สำเนาบัตรประจำตัวประชาชน"],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alignEducation, requiredEducationIssue, educationDocuments, educationLevelLabel, educationDocumentLabel, qualificationDocumentLabel, EDUCATION_LEVELS } from "../src/lib/required-education";
+import { alignEducation, requiredEducationIssue, educationDocuments, educationLevelLabel, educationDocumentLabel, qualificationDocumentLabel, transcriptDocumentLabel, PAYMENT_DOCUMENT_LABEL, EDUCATION_LEVELS } from "../src/lib/required-education";
 const row = { degree: "วุฒิตัวอย่าง", major: "สาขา", institution: "มหาวิทยาลัย", graduation_year: "2569", gpa: "0" };
 const levels = ["ปริญญาตรี", "ปริญญาโท", "ปริญญาเอก"];
 describe("required education", () => {
@@ -29,6 +29,27 @@ describe("required education", () => {
       expect(docs[0].key).toBe("degree_1");
       expect(docs[1].key).toBe("transcript_1");
     }
+  });
+  it("standardizes transcripts and payment display without changing document keys", () => {
+    const expected = [
+      "สำเนาใบรายงานผลการศึกษา (Transcript) — มัธยมศึกษาตอนปลาย",
+      "สำเนาใบรายงานผลการศึกษา (Transcript) — ประกาศนียบัตรวิชาชีพ (ปวช.)",
+      "สำเนาใบรายงานผลการศึกษา (Transcript) — ประกาศนียบัตรวิชาชีพชั้นสูง (ปวส.)",
+      "สำเนาใบรายงานผลการศึกษา (Transcript) — ปริญญาตรี",
+      "สำเนาใบรายงานผลการศึกษา (Transcript) — ปริญญาโท",
+      "สำเนาใบรายงานผลการศึกษา (Transcript) — ปริญญาเอก",
+    ];
+    expect(EDUCATION_LEVELS.map(transcriptDocumentLabel)).toEqual(expected);
+    expect(EDUCATION_LEVELS.map(level => educationDocumentLabel("ใบรายงานผลการศึกษา — " + level))).toEqual(expected);
+    expect(EDUCATION_LEVELS.map(level => educationDocumentLabel("ใบรายงานผลการศึกษา — " + educationLevelLabel(level)))).toEqual(expected);
+    expect(expected.map(educationDocumentLabel)).toEqual(expected);
+    expect(educationDocumentLabel("ใบรายงานผลการศึกษา (Transcript)")).toBe("สำเนาใบรายงานผลการศึกษา (Transcript)");
+    expect(educationDocumentLabel("payment")).toBe("หลักฐานการชำระเงินค่าธรรมเนียมการสมัครสอบ");
+    expect(educationDocumentLabel("สลิปชำระเงิน")).toBe(PAYMENT_DOCUMENT_LABEL);
+    expect(educationDocumentLabel(PAYMENT_DOCUMENT_LABEL)).toBe(PAYMENT_DOCUMENT_LABEL);
+    EDUCATION_LEVELS.forEach((level, i) => {
+      expect(educationDocuments([], [level])[1]).toEqual({key:"transcript_1", label:expected[i], required:true});
+    });
   });
   it("leaves legacy jobs unchanged", () => {
     expect(alignEducation([row], [])).toEqual([row]);
