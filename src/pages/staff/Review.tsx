@@ -1,4 +1,4 @@
-import { educationLevelLabel } from "../../lib/required-education";
+import { educationLevelLabel, educationDocumentLabel } from "../../lib/required-education";
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
 import { useParams, Link } from "react-router-dom";
@@ -374,9 +374,9 @@ export default function Review() {
                 <div className="document-row" key={doc.id}>
                   <div>
                     <strong>
-                      {a.job_positions?.required_documents.find(
+                      {educationDocumentLabel(a.job_positions?.required_documents.find(
                         (r) => r.key === doc.document_type,
-                      )?.label || doc.document_type}
+                      )?.label || doc.document_type)}
                     </strong>
                     <small>
                       {doc.file_name} · {Math.round(doc.size_bytes / 1024).toLocaleString("th-TH")} KB · อัปโหลด {dateTH(doc.uploaded_at, true)}

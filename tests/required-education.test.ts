@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alignEducation, requiredEducationIssue, educationDocuments, educationLevelLabel, educationDocumentLabel } from "../src/lib/required-education";
+import { alignEducation, requiredEducationIssue, educationDocuments, educationLevelLabel, educationDocumentLabel, qualificationDocumentLabel, EDUCATION_LEVELS } from "../src/lib/required-education";
 const row = { degree: "วุฒิตัวอย่าง", major: "สาขา", institution: "มหาวิทยาลัย", graduation_year: "2569", gpa: "0" };
 const levels = ["ปริญญาตรี", "ปริญญาโท", "ปริญญาเอก"];
 describe("required education", () => {
@@ -7,8 +7,28 @@ describe("required education", () => {
     expect(educationLevelLabel("ปวช.")).toBe("ประกาศนียบัตรวิชาชีพ");
     expect(educationLevelLabel("ปวส.")).toBe("ประกาศนียบัตรวิชาชีพชั้นสูง");
     expect(educationLevelLabel("ปริญญาตรี")).toBe("ปริญญาตรี");
-    expect(educationDocumentLabel("หลักฐานคุณวุฒิ — ปวส.")).toBe("หลักฐานคุณวุฒิ — ประกาศนียบัตรวิชาชีพชั้นสูง");
+    expect(educationDocumentLabel("หลักฐานคุณวุฒิ — ปวส.")).toBe("สำเนาประกาศนียบัตร/ใบรับรองคุณวุฒิ — ประกาศนียบัตรวิชาชีพชั้นสูง (ปวส.)");
     expect(alignEducation([row], ["ปวส."])[0].education_level).toBe("ปวส.");
+  });
+  it("normalizes every supported qualification and preserves other labels", () => {
+    const expected = [
+      "สำเนาหลักฐานการสำเร็จการศึกษา/ใบรับรองคุณวุฒิ — มัธยมศึกษาตอนปลาย",
+      "สำเนาประกาศนียบัตร/ใบรับรองคุณวุฒิ — ประกาศนียบัตรวิชาชีพ (ปวช.)",
+      "สำเนาประกาศนียบัตร/ใบรับรองคุณวุฒิ — ประกาศนียบัตรวิชาชีพชั้นสูง (ปวส.)",
+      "สำเนาปริญญาบัตร/ใบรับรองคุณวุฒิ — ปริญญาตรี",
+      "สำเนาปริญญาบัตร/ใบรับรองคุณวุฒิ — ปริญญาโท",
+      "สำเนาปริญญาบัตร/ใบรับรองคุณวุฒิ — ปริญญาเอก",
+    ];
+    expect(EDUCATION_LEVELS.map(qualificationDocumentLabel)).toEqual(expected);
+    expect(EDUCATION_LEVELS.map(level => educationDocumentLabel("หลักฐานคุณวุฒิ — " + level))).toEqual(expected);
+    expect(expected.map(educationDocumentLabel)).toEqual(expected);
+    expect(educationDocumentLabel("สำเนาทะเบียนบ้าน")).toBe("สำเนาทะเบียนบ้าน");
+    for (const level of EDUCATION_LEVELS) {
+      const docs = educationDocuments([], [level]);
+      expect(docs[0].label).toBe(qualificationDocumentLabel(level));
+      expect(docs[0].key).toBe("degree_1");
+      expect(docs[1].key).toBe("transcript_1");
+    }
   });
   it("leaves legacy jobs unchanged", () => {
     expect(alignEducation([row], [])).toEqual([row]);

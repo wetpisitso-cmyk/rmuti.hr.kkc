@@ -1,4 +1,4 @@
-import { educationLevelLabel } from "../lib/required-education";
+import { educationLevelLabel, educationDocumentLabel } from "../lib/required-education";
 import { useState, useEffect, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -233,9 +233,9 @@ export default function ApplicationView() {
                         <div className="document-row" key={doc.id}>
                           <div>
                             <strong>
-                              {j.required_documents.find(
+                              {educationDocumentLabel(j.required_documents.find(
                                 (r) => r.key === doc.document_type,
-                              )?.label || doc.document_type}
+                              )?.label || doc.document_type)}
                             </strong>
                             <small>{doc.file_name}</small>
                           </div>
@@ -565,9 +565,9 @@ export function PrintApplication({ exam = false }: { exam?: boolean }) {
                   .map((d) => (
                     <p key={d.id}>
                       ✓{" "}
-                      {s.job.required_documents.find(
+                      {educationDocumentLabel(s.job.required_documents.find(
                         (r) => r.key === d.document_type,
-                      )?.label || d.document_type}
+                      )?.label || d.document_type)}
                     </p>
                   ))}
               </>
