@@ -3,17 +3,49 @@ on:
   schedule:
     - cron: "15 2 * * *"
   workflow_dispatch:
+    inputs:
+      operation:
+        description: "Check configuration only, or explicitly run one encrypted backup"
+        type: choice
+        required: true
+        default: configuration-check
+        options:
+          - configuration-check
+          - test-backup
 permissions:
   contents: read
 concurrency:
   group: rmuti-kkc-database-backup
   cancel-in-progress: false
 
-# This job is deliberately dormant until the university has set up a
-# PRIVATE Drive destination, age encryption and database connection secrets.
+# Scheduled backups stay disabled until explicit operational approval.
+# Manual test-backup is only for authorized operators after private Drive access and keys are configured.
 jobs:
+  configuration-check:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.operation == 'configuration-check' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check required secret presence without exposing values
+        shell: bash
+        env:
+          RMUTI_BACKUP_DATABASE_URL: ${{ secrets.RMUTI_BACKUP_DATABASE_URL }}
+          RMUTI_BACKUP_AGE_RECIPIENT: ${{ secrets.RMUTI_BACKUP_AGE_RECIPIENT }}
+          RMUTI_BACKUP_GDRIVE_SERVICE_ACCOUNT_BASE64: ${{ secrets.RMUTI_BACKUP_GDRIVE_SERVICE_ACCOUNT_BASE64 }}
+          RMUTI_BACKUP_GDRIVE_FOLDER_ID: ${{ secrets.RMUTI_BACKUP_GDRIVE_FOLDER_ID }}
+        run: |
+          missing=0
+          for key in RMUTI_BACKUP_DATABASE_URL RMUTI_BACKUP_AGE_RECIPIENT RMUTI_BACKUP_GDRIVE_SERVICE_ACCOUNT_BASE64 RMUTI_BACKUP_GDRIVE_FOLDER_ID; do
+            if [[ -z "${!key:-}" ]]; then
+              echo "::error::Missing required setting: $key"
+              missing=1
+            else
+              echo "Configured: $key"
+            fi
+          done
+          if (( missing != 0 )); then exit 2; fi
+          echo "All required settings present; connectivity, upload and restore are not verified."
   encrypted-backup:
-    if: ${{ vars.RMUTI_BACKUP_ENABLED == 'true' }}
+    if: ${{ (github.event_name == 'schedule' && vars.RMUTI_BACKUP_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && inputs.operation == 'test-backup') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
