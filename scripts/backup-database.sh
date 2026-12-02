@@ -60,3 +60,50 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
   } >> "$GITHUB_STEP_SUMMARY"
 fi
 echo "Encrypted off-site database backup uploaded and checked: $stamp"
+# Retention is evaluated only after the new encrypted backup was verified.
+# Default is preview; never remove files until an isolated restore and policy
+# approval are recorded by the operator. Only the dedicated backup folder.
+if [[ "$BACKUP_GDRIVE_FOLDER_ID" == "1C30YBFKPzScjfeIfdOHWwz7Yt6X9EdXb" ]]; then
+  python3 - <<'PY'
+import collections
+import datetime as dt
+import json
+import os
+import re
+import subprocess
+
+remote = "rmutibackup:"
+cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30)
+pattern = re.compile(r"rmuti-kkc-db-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z)\.dump\.age")
+items = json.loads(subprocess.check_output(
+    ["rclone", "lsjson", remote, "--files-only", "--max-depth", "1"]))
+counts = collections.Counter(item["Path"] for item in items)
+pairs = []
+for name, count in counts.items():
+    match = pattern.fullmatch(name)
+    if not match or count != 1 or counts[name + ".sha256"] != 1:
+        continue
+    try:
+        stamp = dt.datetime.strptime(match.group(1), "%Y-%m-%dT%H-%M-%SZ").replace(tzinfo=dt.timezone.utc)
+    except ValueError:
+        continue
+    pairs.append((stamp, name))
+pairs.sort(reverse=True)
+# Preserve at least the two newest complete pairs, even if old.
+expired = [name for stamp, name in pairs[2:] if stamp < cutoff]
+enabled = (os.getenv("BACKUP_RETENTION_ENABLED") == "true"
+           and os.getenv("GITHUB_EVENT_NAME") == "schedule")
+print(f"Retention: 30 days; complete pairs={len(pairs)}; eligible pairs={len(expired)}; mode={'trash' if enabled else 'preview'}")
+if enabled:
+    for name in expired:
+        # Move to Drive trash, never purge. Do not touch other paths.
+        for file in (name, name + ".sha256"):
+            subprocess.run(["rclone", "deletefile", remote + file,
+                            "--drive-use-trash=true"], check=True)
+if os.getenv("GITHUB_STEP_SUMMARY"):
+    with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+        summary.write(f"- 30-day retention: {len(expired)} eligible complete pairs; mode={'trash' if enabled else 'preview'}\n")
+PY
+else
+  echo "Retention skipped: destination does not match dedicated backup folder."
+fi
