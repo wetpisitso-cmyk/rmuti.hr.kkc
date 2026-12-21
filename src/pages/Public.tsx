@@ -1,4 +1,4 @@
-import { ChristmasTheme } from "../components/ChristmasTheme";
+import { ChristmasTrim } from "../components/ChristmasTrim";
 import { useState } from "react";
 import "../announcements-page.css";
 import { getHomeStatDestination, type HomeStatAction } from "../lib/home-stat-navigation";
@@ -164,7 +164,7 @@ export function Home() {
             </div>
           </div>
           <div className="campus-visual">
-            <ChristmasTheme />
+            <ChristmasTrim />
             <div className="campus-photo-frame">
               <img
                 src={`${import.meta.env.BASE_URL}rmuti-building.webp`}
