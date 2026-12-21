@@ -1,3 +1,4 @@
+import { ChristmasTheme } from "./ChristmasTheme";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { resetPageHorizontalScroll } from "../lib/layout-scroll";
@@ -200,6 +201,7 @@ export function Layout() {
   };
   return (
     <>
+      <ChristmasTheme />
       <header className="header">
         <div className="university-topbar">
           <div className="container university-topbar-inner">

@@ -1,3 +1,4 @@
+import { ChristmasTrim } from "../components/ChristmasTrim";
 import { useState } from "react";
 import "../announcements-page.css";
 import { getHomeStatDestination, type HomeStatAction } from "../lib/home-stat-navigation";
@@ -144,7 +145,7 @@ export function Home() {
             <h1>
               โอกาสใหม่
               <br />
-              <span>เริ่มต้นที่ มทร.อีสาน ขอนแก่น</span>
+              <span>เริ่มต้นที่ <b>มทร.อีสาน ขอนแก่น</b></span>
             </h1>
             <h2 className="hero-subtitle">ระบบรับสมัครบุคลากรออนไลน์</h2>
             <p>มหาวิทยาลัยเทคโนโลยีราชมงคลอีสาน วิทยาเขตขอนแก่น</p>
@@ -163,6 +164,7 @@ export function Home() {
             </div>
           </div>
           <div className="campus-visual">
+            <ChristmasTrim />
             <div className="campus-photo-frame">
               <img
                 src={`${import.meta.env.BASE_URL}rmuti-building.webp`}
