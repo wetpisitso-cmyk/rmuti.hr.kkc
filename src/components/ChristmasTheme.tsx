@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { Snowflake, Sparkles, X } from "lucide-react";
-import { useLocation } from "react-router-dom";
+import { Snowflake, X } from "lucide-react";
+import { ChristmasTrim, WovenTree } from "./ChristmasTrim";
 
 const key = "rmuti-christmas-preference";
 type Preference = "on" | "quiet" | "off";
@@ -15,13 +15,13 @@ function initialPreference(): Preference {
 
 function Snow() {
   // Use a stable pattern so refreshing the notification count does not restart the animation.
-  const [flakes] = useState(() => Array.from({ length: 36 }, (_, i) => ({
+  const [flakes] = useState(() => Array.from({ length: 20 }, (_, i) => ({
     "--x": ((i * 38.197) % 100) + "%",
     "--duration": (13 + i % 11) + "s",
     "--start": -(i * 7.31 % (13 + i % 11)) + "s",
     "--wave": (3 + i % 4) + "s",
     "--size": (10 + i * 7 % 11) + "px",
-    "--ice": ["#6994bd", "#fff", "#a2bfda", "#fffdf8"][i % 4],
+    "--ice": ["#ffda88", "#fff", "#fff1cd", "#fffdf8"][i % 4],
     "--opacity": 0.55 + (i % 5) * 0.08,
   } as CSSProperties)));
   return (
@@ -61,17 +61,18 @@ function HolidayControls() {
   }
   return (
     <>
-      <aside id="festive-bar" aria-label="ธีมคริสต์มาส" data-motion={moving}>
-        <div className="xmas-greeting">
-          <Sparkles aria-hidden="true" />
-          <b lang="en">Merry Christmas</b><i aria-hidden="true" />
-          <span>สุขสันต์วันคริสต์มาส จาก แผนกงานบริหารงานบุคคล</span>
-          <Sparkles aria-hidden="true" />
+      <ChristmasTrim />
+      <aside id="kkc-greeting" aria-label="ธีมคริสต์มาส" data-motion={moving}>
+        <WovenTree />
+        <div className="kkc-message">
+          <b lang="en">Merry Christmas</b>
+          <span>สุขสันต์วันคริสต์มาส จาก </span>
+          <strong>แผนกงานบริหารงานบุคคล</strong>
         </div>
         <div className="fest-controls">
           <button type="button" id="xmas-snow-toggle" aria-label={label} title={label}
             onClick={() => choose(moving ? "quiet" : "on")}>
-            <Snowflake size={17} aria-hidden="true" /><span>{label}</span>
+            <Snowflake size={17} aria-hidden="true" />
           </button>
           <button type="button" id="xmas-dismiss" aria-label="ปิดธีมคริสต์มาส"
             title="ปิดธีมคริสต์มาส" onClick={() => choose("off")}>
@@ -85,8 +86,6 @@ function HolidayControls() {
 }
 
 export function ChristmasTheme() {
-  const { pathname } = useLocation();
-  if (pathname !== "/") return null;
   const month = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Bangkok", month: "2-digit",
   }).format(new Date());
