@@ -40,9 +40,9 @@ body:has(#festive-bar[data-motion="true"]) .xmas-glow{animation:xmasShine 2.9s e
 @media(max-width:350px){.xmas-greeting svg:first-child{display:none}.xmas-greeting{display:flex;flex-direction:column;align-items:flex-start;gap:1px}}
 @media print{#xmas-snow,#festive-bar,#xmas-reopen,.season-decor{display:none!important}}
 
-/* The banner is mounted only on the recruitment homepage in December. */
+/* The banner is mounted on the homepage during a scheduled festival. */
 .xmas-trim { display: none; }
-#festive-bar ~ main .xmas-trim { display: block; }
+#festive-bar[data-theme="christmas"] ~ main .xmas-trim { display: block; }
 #festive-bar ~ .header {
   position: relative;
   inset: auto;
@@ -145,3 +145,33 @@ body:has(#festive-bar[data-motion="true"]) .xmas-glow{animation:xmasShine 2.9s e
   #festive-bar ~ main .campus-photo-frame { aspect-ratio: 1.79; border-width: 3px; }
 }
 .rmuti-apple-home .hero h1 b { font-weight: inherit; }
+
+/* Use the same banner in the public page and the isolated staff preview. */
+#festive-bar .xmas-greeting {min-width:0;overflow-wrap:anywhere;}
+#festive-bar .xmas-greeting span {min-width:0;white-space:pre-wrap;}
+#festive-bar .xmas-greeting svg {flex:none}
+#festive-bar[data-palette=sky] {--fest-bg:#d4f2ff;--fest-ink:#0c4871}
+#festive-bar[data-palette=gold] {--fest-bg:#fff0bd;--fest-ink:#754408}
+#festive-bar[data-palette=violet] {--fest-bg:#eae2ff;--fest-ink:#503079}
+#festive-bar[data-palette=navy] {--fest-bg:#143662;--fest-ink:#ffedbe}
+#festive-bar[data-palette=red] {--fest-bg:#921d29;--fest-ink:#ffefb1}
+#festive-bar[data-palette=grey] {--fest-bg:#eef0f4;--fest-ink:#343d48}
+#festive-bar[data-palette=orange] {--fest-bg:#ffe0c2;--fest-ink:#81370b}
+#festive-bar[data-palette=rose] {--fest-bg:#ffd5da;--fest-ink:#861d34}
+#festive-bar:not([data-theme=christmas]) {background:var(--fest-bg);color:var(--fest-ink);}
+#festive-bar:not([data-theme=christmas]) .xmas-greeting b {color:inherit;font:inherit;font-size:16px;}
+#festive-bar:not([data-theme=christmas]) .xmas-greeting em {font-size:20px;font-style:normal;}
+#festive-bar:not([data-theme=christmas]) .xmas-greeting svg {color:inherit}
+#festive-bar:not([data-theme=christmas]) .xmas-greeting i {background:currentColor;flex:none}
+#festive-bar:not([data-theme=christmas]) button {background:transparent;color:inherit;border-color:currentColor;outline-color:currentColor}
+#festive-bar:not([data-theme=christmas]) ~ #xmas-snow i {color:#b56824}
+#xmas-snow i span {display:block;line-height:1;font-size:var(--size);font-style:normal;animation:festival-sway var(--wave) ease-in-out var(--start) infinite alternate;}
+@keyframes festival-sway {from{transform:translateX(-10px) rotate(-15deg)}to{transform:translateX(15px) rotate(15deg)}}
+@media(max-width:800px){
+ #xmas-snow[data-density="1"] i:nth-child(n+7),#xmas-snow[data-density="3"] i:nth-child(n+21){display:none}
+ #xmas-snow[data-density="3"] i:nth-child(n+15):nth-child(-n+20){display:block}
+}
+@media(max-width:575px){
+ .xmas-greeting em{grid-row:1/3}
+ .xmas-greeting {min-width:0;grid-template-columns:auto minmax(0,1fr)}
+}

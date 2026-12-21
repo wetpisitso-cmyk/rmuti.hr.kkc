@@ -20,6 +20,7 @@ import {
   Users,
   UserRound,
   Settings,
+  Palette,
   ClipboardCheck,
   Megaphone,
   ShieldCheck,
@@ -328,6 +329,7 @@ const links = [
   ["exam-cards", "จัดการบัตรประจำตัวผู้สมัครสอบ", FileSpreadsheet, "exams"],
   ["publish", "ประกาศและเผยแพร่", Megaphone, "publish"],
   ["users", "บัญชีและสิทธิ์", Users, "admin"],
+  ["festivals", "ธีมเทศกาล", Palette, "admin"],
   ["settings", "ตั้งค่า / ประวัติ", Settings, "admin"],
   ["guide", "คู่มือการใช้งาน Admin", BookOpenCheck, "admin"],
 ] as const;
@@ -365,7 +367,7 @@ export function StaffLayout() {
           </small>
         </div>
         {links
-          .filter((l) => !l[3] || a.can(l[3]))
+          .filter((l) => l[0] === "festivals" ? a.role === "admin" : !l[3] || a.can(l[3]))
           .map(([p, label, Icon]) => (
             <NavLink
               key={p}
