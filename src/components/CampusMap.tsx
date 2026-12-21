@@ -46,6 +46,9 @@ export default function CampusMap() {
             <h2 id="campus-map-title">แผนผังมหาวิทยาลัย วิทยาเขตขอนแก่น</h2>
             <p>ดูตำแหน่งอาคารและจุดสำคัญภายในมหาวิทยาลัย กดที่ภาพเพื่อขยายและดูรายละเอียดได้อย่างชัดเจน</p>
           </div>
+          <a className="campus-map-3d-action" href={`${import.meta.env.BASE_URL}campus-map-3d.html`} target="_blank" rel="noopener noreferrer" aria-label="เปิดแผนผังมหาวิทยาลัยแบบ 3 มิติในหน้าต่างใหม่">
+            <MapPinned size={17} aria-hidden="true" /> ดูแผนผัง 3D <ExternalLink size={14} aria-hidden="true" />
+          </a>
           <button ref={openButtonRef} type="button" className="campus-map-action" onClick={openMap}>
             <Maximize2 size={18} aria-hidden="true" /> ดูแผนผังขนาดใหญ่
           </button>
