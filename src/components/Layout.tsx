@@ -17,6 +17,7 @@ import {
   Building2,
   CalendarDays,
   Users,
+  UserRound,
   Settings,
   ClipboardCheck,
   Megaphone,
@@ -206,7 +207,7 @@ export function Layout() {
             <span><strong>RMUTI KKC</strong> / HUMAN RESOURCES RECRUITMENT</span>
           </div>
         </div>
-        <div className="container header-inner">
+        <div className="container header-inner" data-signed-in={!!a.session}>
           <Brand inHeader />
           <button
             className="icon-btn mobile-only"
@@ -224,18 +225,19 @@ export function Layout() {
               ตำแหน่งเปิดรับ
             </NavLink>
             <NavLink to="/announcements">ประกาศ</NavLink>
-            <NavLink to="/results">ผลคัดเลือก</NavLink>
+            {a.session ? (
+              <NavLink to="/dashboard">ใบสมัครของฉัน</NavLink>
+            ) : (
+              <NavLink to="/results">ผลคัดเลือก</NavLink>
+            )}
             <NavLink to="/guide">คู่มือผู้สมัคร / ติดต่อ</NavLink>
             {a.session ? (
               <>
-                <Link
-                  className="btn small outline"
-                  to={a.role === "applicant" ? "/dashboard" : "/staff"}
-                >
-                  {a.role === "applicant"
-                    ? "ใบสมัครของฉัน"
-                    : "หน้าสำหรับเจ้าหน้าที่"}
-                </Link>
+                {a.role === "admin" && (
+                  <Link className="btn small outline" to="/staff">
+                    หน้าสำหรับเจ้าหน้าที่
+                  </Link>
+                )}
                 {["applicant", "admin", "hr"].includes(a.role || "") && (
                   <Link className="header-notification-link" to={a.role === "applicant" ? "/dashboard#my-notifications" : "/staff#staff-notifications"}
                     aria-label={`การแจ้งเตือน ${unreadNotifications.data || 0} ข้อความยังไม่อ่าน`}>
@@ -246,6 +248,10 @@ export function Layout() {
                     )}
                   </Link>
                 )}
+                <NavLink className="header-profile-link" to="/profile">
+                  <UserRound size={19} aria-hidden="true" />
+                  โปรไฟล์
+                </NavLink>
                 <button
                   className="icon-btn"
                   title="ออกจากระบบ"
