@@ -65,7 +65,7 @@ function HolidayControls() {
         <div className="xmas-greeting">
           <Sparkles aria-hidden="true" />
           <b lang="en">Merry Christmas</b><i aria-hidden="true" />
-          <span>สุขสันต์วันคริสต์มาส จาก มทร.อีสาน ขอนแก่น</span>
+          <span>สุขสันต์วันคริสต์มาส จาก แผนกงานบริหารงานบุคคล</span>
           <Sparkles aria-hidden="true" />
         </div>
         <div className="fest-controls">
