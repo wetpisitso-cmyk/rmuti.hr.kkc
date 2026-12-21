@@ -225,11 +225,7 @@ export function Layout() {
               ตำแหน่งเปิดรับ
             </NavLink>
             <NavLink to="/announcements">ประกาศ</NavLink>
-            {a.session ? (
-              <NavLink to="/dashboard">ใบสมัครของฉัน</NavLink>
-            ) : (
-              <NavLink to="/results">ผลคัดเลือก</NavLink>
-            )}
+            {a.session && <NavLink to="/dashboard">ใบสมัครของฉัน</NavLink>}
             <NavLink to="/guide">คู่มือผู้สมัคร / ติดต่อ</NavLink>
             {a.session ? (
               <>
