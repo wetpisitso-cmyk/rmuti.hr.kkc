@@ -1,0 +1,70 @@
+.welcome-editor {
+  display: grid;
+  gap: 16px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.welcome-editor .welcome-item {
+  display: grid;
+  grid-template-columns: minmax(170px, 30%) minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+}
+.welcome-editor .wi-art {
+  position: relative;
+  aspect-ratio: 16/9;
+  height: auto;
+  border-radius: 10px;
+}
+.welcome-actions,
+.welcome-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.welcome-switch {
+  font-size: 18px;
+  font-weight: 700;
+}
+.welcome-switch input {
+  width: 20px;
+  height: 20px;
+  accent-color: #19804d;
+}
+.welcome-picker {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.welcome-picker:focus-within {
+  outline: 3px solid #3972b3 !important;
+}
+.welcome-picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.welcome-picker:has(input:disabled) {
+  opacity: 0.5;
+}
+.staff-main .welcome-editor .panel {
+  margin: 0 !important;
+}
+.welcome-item .stack {
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  .welcome-editor .welcome-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .welcome-editor .wi-art {
+    max-width: 400px;
+  }
+}

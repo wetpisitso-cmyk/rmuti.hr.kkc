@@ -315,7 +315,7 @@ export default function Settings({view="settings"}:{view?:"settings"|"system"|"b
   return (
     <>
       {view==="settings" && <>
-      <Title title="ตั้งค่าเว็บไซต์และเทศกาล" action={<Link className="btn primary" to="/staff/festivals">ธีมเทศกาล</Link>} />
+      <Title title="ตั้งค่าเว็บไซต์และเทศกาล" action={<div className="flex flex-wrap gap-2"><Link className="btn primary" to="/staff/welcome">ภาพเปิดเว็บไซต์</Link><Link className="btn outline" to="/staff/festivals">ธีมเทศกาล</Link></div>} />
       <form className="panel stack admin-username-settings" key={adminUsername.data} onSubmit={saveUsername}>
         <h2>ตั้ง Username สำหรับเข้าสู่ระบบ Admin</h2>
         <p className="muted">บัญชี Admin เดิมใช้รหัสผ่านเดิมใน Supabase Auth ไม่มีการสร้างรหัสผ่านใหม่หรือเก็บรหัสผ่านใน GitHub</p>

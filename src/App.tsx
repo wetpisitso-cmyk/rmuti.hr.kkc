@@ -38,6 +38,7 @@ const Review = lazy(() => import("./pages/staff/Review"));
 const Exams = lazy(() => import("./pages/staff/Exams"));
 const Publish = lazy(() => import("./pages/staff/Publish"));
 const Users = lazy(() => import("./pages/staff/Users"));
+const WelcomeEditor = lazy(() => import("./pages/staff/WelcomeEditor"));
 const Festivals = lazy(() => import("./pages/staff/Festivals"));
 const Settings = lazy(() => import("./pages/staff/Settings"));
 const Notifications = lazy(
@@ -163,6 +164,7 @@ export default function App() {
                 <Route element={<Guard permission="admin" />}>
                   <Route path="guide" element={<AdminGuide />} />
                   <Route path="users" element={<Users />} />
+                  <Route path="welcome" element={<WelcomeEditor />} />
                   <Route path="festivals" element={<Festivals />} />
                   <Route path="assign" element={<Tasks key="all" manage />} />
                   <Route

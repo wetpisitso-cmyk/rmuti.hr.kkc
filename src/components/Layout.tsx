@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { WelcomeDialog } from "./Welcome";
+import { campus, parseWelcome } from "../lib/welcome";
 import { ChristmasTheme } from "./ChristmasTheme";
 import { useEffect, useState } from "react";
 import {
@@ -147,11 +149,26 @@ function VisitorCount() {
   );
 }
 
+function Entrance({ value, pending }: { value: unknown; pending: boolean }) {
+  const [entered, setEntered] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const config = parseWelcome(value);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => setSlow(true), 1800);
+    return () => window.clearTimeout(timer);
+  }, [pending]);
+  if (entered || (!pending && !config?.enabled)) return null;
+  if (pending && !slow) return <div className="wi-loading" role="status">กำลังเปิดเว็บไซต์…</div>;
+  return <WelcomeDialog items={config?.items || [campus]} onEnter={() => setEntered(true)} />;
+}
+
 export function Layout() {
+  const location = useLocation();
   const a = useAuth(),
     nav = useNavigate();
   const [open, setOpen] = useState(false);
-  const { data: settings } = useQuery({
+  const { data: settings, isPending: waitingSettings } = useQuery({
     queryKey: ["settings"],
     queryFn: () => rows("app_settings", "*", "key"),
   });
@@ -241,6 +258,7 @@ export function Layout() {
   };
   return (
     <>
+      {location.pathname==="/" && <Entrance key={location.key} value={settings?.find(s=>s.key==="welcome_slides")?.value} pending={waitingSettings}/>}
       <ChristmasTheme />
       <header className="header">
         <div className="university-topbar">
@@ -446,7 +464,7 @@ function StaffMenu({ close }: { close: () => void }) {
   const { pathname, search } = useLocation();
   const segment = pathname.split("/")[2] || "";
   const current =
-    segment === "festivals"
+    segment === "festivals" || segment === "welcome"
       ? "settings"
       : segment === "applications" && search.includes("payment")
         ? "payments"
