@@ -1,3 +1,4 @@
+import { useNavigate,useLocation } from "react-router-dom";
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../../lib/supabase";
@@ -14,17 +15,20 @@ import {
 } from "../../components/UI";
 import { outcomeLabels } from "../../types/models";
 import Catalog from "./Catalog";
-export default function Exams() {
-  const [tab, setTab] = useState("schedule"),
+export default function Exams({initialTab="schedule"}:{initialTab?:string}) {
+  const {search}=useLocation();
+  const [tab, setTab] = useState(search==="?assign"?"assign":initialTab),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [success, setSuccess] = useState(""),
     [selectedApp, setSelectedApp] = useState(""),
     [applicantSearch, setApplicantSearch] = useState(""),
     [searchOpen, setSearchOpen] = useState(false);
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const eligible = useQuery({
     queryKey: ["eligible-applications"],
+    enabled: tab !== "schedule",
     queryFn: async () => {
       const r = await supabase
         .from("applications")
@@ -37,6 +41,7 @@ export default function Exams() {
   });
   const schedules = useQuery({
     queryKey: ["exam-schedules"],
+    enabled: tab === "assign",
     queryFn: () => rows("exam_schedules", "*", "exam_at", 1000),
   });
   const existing = useQuery({
@@ -108,7 +113,7 @@ export default function Exams() {
       <Title title="การสอบและผลคัดเลือก" />
       <div className="tabs mb-4">
         {[
-          ["schedule", "กำหนดการสอบ"],
+          ["schedule", "กำหนดการสอบ / จัดห้องสอบ"],
           ["assign", "เลขประจำตัวสอบ"],
           ["score", "คะแนน / ผลร่าง"],
         ].map(([v, l]) => (
@@ -116,6 +121,8 @@ export default function Exams() {
             key={v}
             className={tab === v ? "active" : ""}
             onClick={() => {
+              if (v==="score" && initialTab!=="score") return navigate("/staff/scores");
+              if (initialTab==="score" && v!=="score") return navigate("/staff/exams"+(v==="assign"?"?assign":""));
               setTab(v);
               setError("");
               setSuccess("");
@@ -132,8 +139,8 @@ export default function Exams() {
           {error && <Notice kind="error">{error}</Notice>}
           {success && <Notice kind="success">{success}</Notice>}
           <State
-            loading={eligible.isPending || schedules.isPending}
-            error={eligible.error || schedules.error}
+            loading={eligible.isPending || (tab === "assign" && schedules.isPending)}
+            error={eligible.error || (tab === "assign" && schedules.error)}
           >
             <form className="panel stack" onSubmit={submit}>
               <div className="field" style={{ position: "relative" }}>

@@ -1,6 +1,14 @@
+import { Suspense } from "react";
 import { ChristmasTheme } from "./ChristmasTheme";
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
+import {
+  Link,
+  NavLink,
+  Navigate,
+  Outlet,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 import { resetPageHorizontalScroll } from "../lib/layout-scroll";
 import { isStaffNoticeResolved } from "../lib/staff-notice-status";
 import { LineOAButton } from "./LineOAButton";
@@ -9,23 +17,17 @@ import {
   Menu,
   X,
   LogOut,
+  ChevronDown,
+  RefreshCw,
   LayoutDashboard,
-  Files,
-  Archive,
   FileSpreadsheet,
-  ReceiptText,
   BriefcaseBusiness,
-  Building2,
-  CalendarDays,
   Users,
   UserRound,
   Settings,
-  Palette,
   ClipboardCheck,
-  Megaphone,
   ShieldCheck,
   ArrowUpRight,
-  BookOpenCheck,
   Bell,
   Globe,
   Facebook,
@@ -33,7 +35,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { supabase, supabaseUrl } from "../lib/supabase";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { rows } from "../services/api";
 export function Brand({ inHeader = false }: { inHeader?: boolean } = {}) {
   const [logo, setLogo] = useState(true);
@@ -50,7 +52,11 @@ export function Brand({ inHeader = false }: { inHeader?: boolean } = {}) {
             onError={() => setLogo(false)}
           />
         ) : (
-          <GraduationCap className="header-crest-fallback" size={40} aria-hidden="true" />
+          <GraduationCap
+            className="header-crest-fallback"
+            size={40}
+            aria-hidden="true"
+          />
         )
       ) : (
         <span className="brand-mark">
@@ -101,25 +107,40 @@ function getVisitTotal(): Promise<number> {
       throw new Error("Visitor count malformed");
     }
     if (!previouslyCounted) {
-      try { window.localStorage.setItem(visitStorageKey, "1"); } catch { /* optional */ }
+      try {
+        window.localStorage.setItem(visitStorageKey, "1");
+      } catch {
+        /* optional */
+      }
     }
     return total;
   })();
-  visitRequest.catch(() => { visitRequest = null; });
+  visitRequest.catch(() => {
+    visitRequest = null;
+  });
   return visitRequest;
 }
 function VisitorCount() {
   const [total, setTotal] = useState<number | null>(null);
   useEffect(() => {
     let active = true;
-    void getVisitTotal().then((count) => {
-      if (active) setTotal(count);
-    }).catch(() => { /* Keep the page functional when the counter is unavailable. */ });
-    return () => { active = false; };
+    void getVisitTotal()
+      .then((count) => {
+        if (active) setTotal(count);
+      })
+      .catch(() => {
+        /* Keep the page functional when the counter is unavailable. */
+      });
+    return () => {
+      active = false;
+    };
   }, []);
   if (total === null) return null;
   return (
-    <span className="site-visitor-count" title="จำนวนเบราว์เซอร์โดยประมาณ เริ่มนับหลังเปิดใช้ฟีเจอร์นี้">
+    <span
+      className="site-visitor-count"
+      title="จำนวนเบราว์เซอร์โดยประมาณ เริ่มนับหลังเปิดใช้ฟีเจอร์นี้"
+    >
       <Users size={14} aria-hidden="true" />
       ผู้เข้าชมโดยประมาณ {new Intl.NumberFormat("th-TH").format(total)} ครั้ง
     </span>
@@ -136,13 +157,16 @@ export function Layout() {
   });
   const unreadNotifications = useQuery({
     queryKey: ["header-notification-count", a.session?.user.id, a.role],
-    enabled: Boolean(a.session && ["applicant", "admin", "hr"].includes(a.role || "")),
+    enabled: Boolean(
+      a.session && ["applicant", "admin", "hr"].includes(a.role || ""),
+    ),
     refetchInterval: 30_000,
     queryFn: async () => {
       const userId = a.session!.user.id;
       // Applicant notices have no staff review state, so a simple unread count is sufficient.
       if (a.role === "applicant") {
-        const { count, error } = await supabase.from("notifications")
+        const { count, error } = await supabase
+          .from("notifications")
           .select("id", { count: "exact", head: true })
           .eq("user_id", userId)
           .is("read_at", null)
@@ -154,10 +178,14 @@ export function Layout() {
       // The staff inbox already hides notices for reviewed applications.
       // Match that rule in the header instead of counting all read_at IS NULL.
       // Paginate to avoid silently truncating the count at the API row limit.
-      const unreadNotices: { application_id: string | null; read_at: string | null }[] = [];
+      const unreadNotices: {
+        application_id: string | null;
+        read_at: string | null;
+      }[] = [];
       const pageSize = 500;
       for (let offset = 0; ; offset += pageSize) {
-        const { data, error } = await supabase.from("notifications")
+        const { data, error } = await supabase
+          .from("notifications")
           .select("application_id,read_at")
           .eq("user_id", userId)
           .like("event_key", "staff-application:%")
@@ -171,27 +199,38 @@ export function Layout() {
       }
       if (!unreadNotices.length) return 0;
 
-      const applicationIds = [...new Set(unreadNotices
-        .map(n => n.application_id)
-        .filter((id): id is string => Boolean(id)))];
+      const applicationIds = [
+        ...new Set(
+          unreadNotices
+            .map((n) => n.application_id)
+            .filter((id): id is string => Boolean(id)),
+        ),
+      ];
       const reviewedIds = new Set<string>();
       for (let i = 0; i < applicationIds.length; i += 150) {
         const batch = applicationIds.slice(i, i + 150);
         const [applications, steps] = await Promise.all([
           supabase.from("applications").select("id,status").in("id", batch),
-          supabase.from("application_review_steps").select("application_id").in("application_id", batch),
+          supabase
+            .from("application_review_steps")
+            .select("application_id")
+            .in("application_id", batch),
         ]);
         if (applications.error) throw applications.error;
         if (steps.error) throw steps.error;
         for (const application of applications.data || []) {
-          if (["eligible", "ineligible", "withdrawn"].includes(application.status)) {
+          if (
+            ["eligible", "ineligible", "withdrawn"].includes(application.status)
+          ) {
             reviewedIds.add(application.id);
           }
         }
-        for (const step of steps.data || []) reviewedIds.add(step.application_id);
+        for (const step of steps.data || [])
+          reviewedIds.add(step.application_id);
       }
 
-      return unreadNotices.filter(n => !isStaffNoticeResolved(n, reviewedIds)).length;
+      return unreadNotices.filter((n) => !isStaffNoticeResolved(n, reviewedIds))
+        .length;
     },
   });
   const contact = settings?.find((s) => s.key === "contact")?.value;
@@ -207,7 +246,9 @@ export function Layout() {
         <div className="university-topbar">
           <div className="container university-topbar-inner">
             <span>มหาวิทยาลัยเทคโนโลยีราชมงคลอีสาน · วิทยาเขตขอนแก่น</span>
-            <span><strong>RMUTI KKC</strong> / HUMAN RESOURCES RECRUITMENT</span>
+            <span>
+              <strong>RMUTI KKC</strong> / HUMAN RESOURCES RECRUITMENT
+            </span>
           </div>
         </div>
         <div className="container header-inner" data-signed-in={!!a.session}>
@@ -238,12 +279,21 @@ export function Layout() {
                   </Link>
                 )}
                 {["applicant", "admin", "hr"].includes(a.role || "") && (
-                  <Link className="header-notification-link" to={a.role === "applicant" ? "/dashboard#my-notifications" : "/staff#staff-notifications"}
-                    aria-label={`การแจ้งเตือน ${unreadNotifications.data || 0} ข้อความยังไม่อ่าน`}>
+                  <Link
+                    className="header-notification-link"
+                    to={
+                      a.role === "applicant"
+                        ? "/dashboard#my-notifications"
+                        : "/staff/notifications"
+                    }
+                    aria-label={`การแจ้งเตือน ${unreadNotifications.data || 0} ข้อความยังไม่อ่าน`}
+                  >
                     <Bell size={19} aria-hidden="true" />
                     <span>แจ้งเตือน</span>
                     {(unreadNotifications.data || 0) > 0 && (
-                      <span className="header-notification-count">{unreadNotifications.data}</span>
+                      <span className="header-notification-count">
+                        {unreadNotifications.data}
+                      </span>
                     )}
                   </Link>
                 )}
@@ -280,25 +330,40 @@ export function Layout() {
               <span>มหาวิทยาลัยเทคโนโลยีราชมงคลอีสาน วิทยาเขตขอนแก่น</span>
             </div>
           </div>
-          <nav className="footer-navigation" aria-label="ช่องทางติดต่อและเว็บไซต์ที่เกี่ยวข้อง">
+          <nav
+            className="footer-navigation"
+            aria-label="ช่องทางติดต่อและเว็บไซต์ที่เกี่ยวข้อง"
+          >
             <LineOAButton variant="footer" />
-            <a className="footer-official-link" href="https://www.kkc.rmuti.ac.th/"
-              target="_blank" rel="noopener noreferrer"
-              aria-label="เว็บไซต์ มทร.อีสาน วิทยาเขตขอนแก่น (เปิดแท็บใหม่)">
+            <a
+              className="footer-official-link"
+              href="https://www.kkc.rmuti.ac.th/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="เว็บไซต์ มทร.อีสาน วิทยาเขตขอนแก่น (เปิดแท็บใหม่)"
+            >
               <Globe size={18} aria-hidden="true" />
               <span>มหาวิทยาลัยเทคโนโลยีราชมงคลอีสาน วิทยาเขตขอนแก่น</span>
               <ExternalLink size={14} aria-hidden="true" />
             </a>
-            <a className="footer-official-link" href="https://www.facebook.com/hr.rmutikkc"
-              target="_blank" rel="noopener noreferrer"
-              aria-label="Facebook แผนกงานบริหารงานบุคคล (เปิดแท็บใหม่)">
+            <a
+              className="footer-official-link"
+              href="https://www.facebook.com/hr.rmutikkc"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Facebook แผนกงานบริหารงานบุคคล (เปิดแท็บใหม่)"
+            >
               <Facebook size={18} aria-hidden="true" />
               <span>แผนกงานบริหารงานบุคคล</span>
               <ExternalLink size={14} aria-hidden="true" />
             </a>
-            <a className="footer-official-link" href="https://rmd.kkc.rmuti.ac.th/%E0%B8%97%E0%B8%B3%E0%B9%80%E0%B8%99%E0%B8%B5%E0%B8%A2%E0%B8%9A%E0%B8%9C%E0%B8%B9%E0%B9%89%E0%B8%B9%E0%B8%9A%E0%B8%A3%E0%B8%B4%E0%B8%AB%E0%B8%B2%E0%B8%A3/%E0%B9%81%E0%B8%9C%E0%B8%99%E0%B8%81%E0%B8%9A%E0%B8%A3%E0%B8%B4%E0%B8%AB%E0%B8%B2%E0%B8%A3%E0%B8%87%E0%B8%B2%E0%B8%99%E0%B8%9A%E0%B8%B8%E0%B8%84%E0%B8%84%E0%B8%A5-2/"
-              target="_blank" rel="noopener noreferrer"
-              aria-label="เว็บไซต์แผนกงานบริหารงานบุคคล (เปิดแท็บใหม่)">
+            <a
+              className="footer-official-link"
+              href="https://rmd.kkc.rmuti.ac.th/%E0%B8%97%E0%B8%B3%E0%B9%80%E0%B8%99%E0%B8%B5%E0%B8%A2%E0%B8%9A%E0%B8%9C%E0%B8%B9%E0%B9%89%E0%B8%B9%E0%B8%9A%E0%B8%A3%E0%B8%B4%E0%B8%AB%E0%B8%B2%E0%B8%A3/%E0%B9%81%E0%B8%9C%E0%B8%99%E0%B8%81%E0%B8%9A%E0%B8%A3%E0%B8%B4%E0%B8%AB%E0%B8%B2%E0%B8%A3%E0%B8%87%E0%B8%B2%E0%B8%99%E0%B8%9A%E0%B8%B8%E0%B8%84%E0%B8%84%E0%B8%A5-2/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="เว็บไซต์แผนกงานบริหารงานบุคคล (เปิดแท็บใหม่)"
+            >
               <Globe size={18} aria-hidden="true" />
               <span>เว็บไซต์งานบุคคล</span>
               <ExternalLink size={14} aria-hidden="true" />
@@ -316,26 +381,165 @@ export function Layout() {
     </>
   );
 }
-const links = [
-  ["", "ภาพรวม", LayoutDashboard, ""],
-  ["applications", "ตรวจใบสมัคร", Files, "review"],
-  ["application-records", "คลังใบสมัครที่ตรวจแล้ว", Archive, "review"],
-  ["roster", "รายชื่อผู้สมัคร / PDF / Excel", FileSpreadsheet, "reports"],
-  ["payment-slips", "ดาวน์โหลดสลิปค่าสมัคร", ReceiptText, "reports"],
-  ["jobs", "ตำแหน่งรับสมัคร", BriefcaseBusiness, "manage_jobs"],
-  ["rounds", "รอบรับสมัคร", CalendarDays, "manage_jobs"],
-  ["departments", "หน่วยงาน", Building2, "manage_jobs"],
-  ["exams", "การสอบและคะแนน", ClipboardCheck, "exams"],
-  ["exam-cards", "จัดการบัตรประจำตัวผู้สมัครสอบ", FileSpreadsheet, "exams"],
-  ["publish", "ประกาศและเผยแพร่", Megaphone, "publish"],
-  ["users", "บัญชีและสิทธิ์", Users, "admin"],
-  ["festivals", "ธีมเทศกาล", Palette, "admin"],
-  ["settings", "ตั้งค่า / ประวัติ", Settings, "admin"],
-  ["guide", "คู่มือการใช้งาน Admin", BookOpenCheck, "admin"],
+const groups = [
+  {
+    title: "ภาพรวม",
+    icon: LayoutDashboard,
+    items: [
+      ["", "แดชบอร์ด", ""],
+      ["tasks", "งานของฉัน", ""],
+      ["notifications", "ศูนย์แจ้งเตือน", ""],
+      ["calendar", "ปฏิทินการรับสมัคร", ""],
+    ],
+  },
+  {
+    title: "จัดการการรับสมัคร",
+    icon: BriefcaseBusiness,
+    items: [
+      ["rounds", "รอบการรับสมัคร", "manage_jobs"],
+      ["jobs", "ตำแหน่งรับสมัคร", "manage_jobs"],
+      ["applications", "ตรวจใบสมัคร", "review"],
+      ["payments", "ตรวจสอบการชำระเงิน", "payments"],
+      ["application-records", "คลังใบสมัคร", "review"],
+      ["departments", "หน่วยงาน", "manage_jobs"],
+    ],
+  },
+  {
+    title: "การสอบและประกาศผล",
+    icon: ClipboardCheck,
+    items: [
+      ["eligible", "รายชื่อผู้มีสิทธิสอบ", "exams"],
+      ["exams", "จัดห้องสอบ", "exams"],
+      ["exam-cards", "บัตรประจำตัวสอบ", "exams"],
+      ["scores", "บันทึกคะแนน", "exams"],
+      ["publish", "ประกาศและเผยแพร่ผล", "publish"],
+    ],
+  },
+  {
+    title: "รายงาน",
+    icon: FileSpreadsheet,
+    items: [
+      ["statistics", "สถิติการรับสมัคร", "reports"],
+      ["finance", "รายงานการเงิน", "reports"],
+      ["executive", "รายงานสำหรับผู้บริหาร", "reports"],
+      ["roster", "ส่งออกเอกสารราชการ", "reports"],
+      ["payment-slips", "ดาวน์โหลดสลิปค่าสมัคร", "reports"],
+    ],
+  },
+  {
+    title: "ผู้ดูแลระบบ",
+    icon: Settings,
+    items: [
+      ["users", "จัดการบัญชีและสิทธิ์", "admin"],
+      ["assign", "มอบหมายงาน", "admin"],
+      ["settings", "ตั้งค่าเว็บไซต์และเทศกาล", "admin"],
+      ["history", "ประวัติการใช้งาน", "admin"],
+      ["backup", "สำรองและกู้คืนข้อมูล", "admin"],
+      ["system", "สถานะระบบ", "admin"],
+      ["guide", "คู่มือเจ้าหน้าที่", "admin"],
+    ],
+  },
 ] as const;
+
+function StaffMenu({ close }: { close: () => void }) {
+  const a = useAuth();
+  const { pathname, search } = useLocation();
+  const segment = pathname.split("/")[2] || "";
+  const current =
+    segment === "festivals"
+      ? "settings"
+      : segment === "applications" && search.includes("payment")
+        ? "payments"
+        : segment;
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  return (
+    <nav aria-label="งานเจ้าหน้าที่" className="work-menu">
+      {groups.map(({ title, icon: Icon, items }, i) => {
+        const visible = items.filter(([, , p]) =>
+          p === "admin" ? a.role === "admin" : !p || a.can(p),
+        );
+        if (!visible.length) return null;
+        const active = visible.some(([path]) => path === current);
+        const show = expanded[title] ?? active;
+        return (
+          <div
+            key={title}
+            className={active ? "work-group selected" : "work-group"}
+          >
+            <button
+              type="button"
+              aria-expanded={show}
+              aria-controls={"work-" + i}
+              onClick={() =>
+                setExpanded((prev) => ({ ...prev, [title]: !show }))
+              }
+            >
+              <Icon size={18} />
+              <span>{title}</span>
+              <ChevronDown size={16} />
+            </button>
+            <div hidden={!show} id={"work-" + i}>
+              {visible.map(([path, label]) => (
+                <Link
+                  key={path}
+                  aria-current={current === path ? "page" : undefined}
+                  to={path ? "/staff/" + path : "/staff"}
+                  onClick={close}
+                >
+                  {label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+function StaffToolbar({ toggle, open }: { toggle: () => void; open: boolean }) {
+  const client = useQueryClient();
+  const [status, setStatus] = useState("");
+  const busy = status === "กำลังรีเฟรช…";
+  async function refresh() {
+    setStatus("กำลังรีเฟรช…");
+    try {
+      await client.refetchQueries(
+        { type: "active" },
+        { throwOnError: true, cancelRefetch: false },
+      );
+      setStatus("อัปเดตแล้ว " + new Date().toLocaleTimeString("th-TH"));
+    } catch {
+      setStatus("รีเฟรชไม่ครบ โปรดลองอีกครั้ง");
+    }
+  }
+  return (
+    <div className="work-bar no-print">
+      <button
+        type="button"
+        className="btn outline work-toggle"
+        aria-expanded={open}
+        aria-controls="staff-menu"
+        onClick={toggle}
+      >
+        {open ? <X size={17} /> : <Menu size={17} />}{" "}
+        {open ? "ปิดเมนู" : "เมนูเจ้าหน้าที่"}
+      </button>
+      <small role="status">{status}</small>
+      <button
+        type="button"
+        className="btn outline small"
+        disabled={busy}
+        onClick={refresh}
+      >
+        <RefreshCw className={busy ? "animate-spin" : ""} size={16} /> รีเฟรชข้อมูล
+      </button>
+    </div>
+  );
+}
 export function StaffLayout() {
   const a = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const [open, setOpen] = useState(false);
   // On browser restore or staff-route navigation, a previously scrolled-wide
   // element can leave the whole dashboard displaced to the left.
@@ -350,14 +554,25 @@ export function StaffLayout() {
       window.removeEventListener("pageshow", reset);
     };
   }, [pathname]);
+  if (pathname === "/staff" && hash === "#staff-notifications")
+    return <Navigate to="/staff/notifications" replace />;
   return (
     <div className="staff-shell">
-      <aside className={open ? "sidebar open" : "sidebar"}>
+      <StaffToolbar key={pathname} open={open} toggle={() => setOpen(!open)} />
+      <aside id="staff-menu" className={open ? "sidebar open" : "sidebar"}>
         <div className="sidebar-heading">
           <div className="sidebar-campus-badge">
-            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="ตรามหาวิทยาลัย"
-              onError={(e) => { e.currentTarget.style.display = "none"; }} />
-            <div><strong>RMUTI KKC</strong><small>HUMAN RESOURCES</small></div>
+            <img
+              src={`${import.meta.env.BASE_URL}logo.png`}
+              alt="ตรามหาวิทยาลัย"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
+            />
+            <div>
+              <strong>RMUTI KKC</strong>
+              <small>HUMAN RESOURCES</small>
+            </div>
           </div>
           <span className="eyebrow">HR WORKSPACE</span>
           <h2>จัดการการรับสมัคร</h2>
@@ -366,19 +581,7 @@ export function StaffLayout() {
             {a.role === "admin" ? "ผู้ดูแลระบบ" : "เจ้าหน้าที่"}
           </small>
         </div>
-        {links
-          .filter((l) => l[0] === "festivals" ? a.role === "admin" : !l[3] || a.can(l[3]))
-          .map(([p, label, Icon]) => (
-            <NavLink
-              key={p}
-              end={p === ""}
-              to={`/staff${p ? "/" + p : ""}`}
-              onClick={() => setOpen(false)}
-            >
-              <Icon size={19} />
-              {label}
-            </NavLink>
-          ))}
+        <StaffMenu key={pathname} close={() => setOpen(false)} />
         <div className="sidebar-note">
           ทุกการเปลี่ยนสถานะมีประวัติ
           <br />
@@ -386,13 +589,9 @@ export function StaffLayout() {
         </div>
       </aside>
       <section className="staff-main">
-        <button
-          className="btn outline mobile-only mb-4"
-          onClick={() => setOpen(!open)}
-        >
-          <Menu size={18} /> เมนูเจ้าหน้าที่
-        </button>
-        <Outlet />
+        <Suspense fallback={<p role="status">กำลังโหลด…</p>}>
+          <Outlet />
+        </Suspense>
       </section>
     </div>
   );
