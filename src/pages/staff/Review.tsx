@@ -1,7 +1,7 @@
 import { educationLevelLabel, educationDocumentLabel } from "../../lib/required-education";
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getApplication, rpc } from "../../services/api";
 import { supabase } from "../../lib/supabase";
@@ -26,6 +26,7 @@ import { AdminSignaturePad, type AdminSignature } from "../../components/AdminSi
 import { AdminApplicantDetails } from "../../components/AdminApplicantDetails";
 import ExamCardApprovalStep from "../../components/staff/ExamCardApprovalStep";
 export default function Review() {
+  const {search}=useLocation();
   const { id } = useParams(),
     auth = useAuth(),
     qc = useQueryClient();
@@ -84,7 +85,7 @@ export default function Review() {
     [next, setNext] = useState("under_review"),
     [deadline, setDeadline] = useState(""),
     [assignedNumber, setAssignedNumber] = useState(""),
-    [reviewStep, setReviewStep] = useState(0),
+    [reviewStep, setReviewStep] = useState(search==="?payment"?2:0),
     [stepBusy, setStepBusy] = useState(false),
     [stepError, setStepError] = useState("");
   const reviewMarks = useQuery({
@@ -150,6 +151,7 @@ export default function Review() {
         : next;
   const refresh = async () => {
     await qc.invalidateQueries({ queryKey: ["application", id] });
+    await qc.invalidateQueries({ queryKey: ["staff-register"] });
     await qc.invalidateQueries({ queryKey: ["staff-list"] });
     await qc.invalidateQueries({ queryKey: ["staff-dashboard"] });
     await qc.invalidateQueries({ queryKey: ["admin-signature", id] });

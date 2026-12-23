@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Download,
   Printer,
@@ -29,10 +29,8 @@ import {
 } from "../../components/UI";
 import { statuses, type Filters, type Job } from "../../types/models";
 import { groupPositionApplicationBars } from "../../lib/position-application-groups";
-import { supabase } from "../../lib/supabase";
 import { ThaiDateField } from "../../components/ThaiDateField";
 import ApplicantDocumentsDownload from "../../components/ApplicantDocumentsDownload";
-import StaffApplicationNotifications from "../../components/StaffApplicationNotifications";
 import { staffQueueView } from "../../lib/staff-application-view";
 
 const initial: Filters = {
@@ -46,12 +44,15 @@ const initial: Filters = {
   search: "",
 };
 export default function StaffDashboard({
+  summary=false, executive=false,
   listOnly = false,
   recordsOnly = false,
 }: {
+  summary?:boolean; executive?:boolean;
   listOnly?: boolean;
   recordsOnly?: boolean;
 }) {
+  const qc = useQueryClient();
   const a = useAuth(),
     catalog = useCatalog(),
     [filters, setFilters] = useState(initial),
@@ -80,6 +81,7 @@ export default function StaffDashboard({
       : "",
   };
   const q = useQuery({
+    enabled: !summary,
     queryKey: ["staff-list", applied, page, sort],
     queryFn: () => staffList(applied, page, 20, sort),
     refetchInterval: listOnly ? 60_000 : false,
@@ -126,18 +128,6 @@ export default function StaffDashboard({
       setExporting(false);
     }
   };
-  const [showArchive,setShowArchive] = useState(false);
-  const archived = useQuery({
-    queryKey:["archived-applications"],
-    enabled:showArchive && a.role==="admin",
-    queryFn:async()=>{
-      const {data,error}=await supabase.from("applications")
-        .select("id,application_number,personal_data,archived_at,job_positions(title)")
-        .not("archived_at","is",null).order("archived_at",{ascending:false}).limit(100);
-      if(error)throw error;
-      return data;
-    },
-  });
   const deleteApplication = async (id:string,number:string|null)=>{
     if(a.role!=="admin")return;
     const expected=number||"ย้ายไปสำรอง";
@@ -146,7 +136,7 @@ export default function StaffDashboard({
     try {
       await rpc("admin_archive_application",{p_id:id,p_confirmation:expected});
       setSuccess("ย้ายใบสมัครไปคลังสำรองสำเร็จแล้ว สามารถกู้คืนได้");
-      await Promise.all([q.refetch(),...(listOnly?[]:[dashboard.refetch()]),archived.refetch()]);
+      await Promise.all([qc.invalidateQueries({queryKey:["staff-register"]}),q.refetch(),...(listOnly?[]:[dashboard.refetch()])]);
     }catch(e){setError(errorTH(e));}
     finally{setDeletingId(null);}
   };
@@ -163,7 +153,7 @@ export default function StaffDashboard({
     try{
       await rpc("admin_set_display_position_order",{p_id:id,p_number:value});
       setSuccess("บันทึกเลขลำดับ ("+value+") เรียบร้อย");
-      await Promise.all([q.refetch(),...(listOnly?[]:[dashboard.refetch()])]);
+      await Promise.all([qc.invalidateQueries({queryKey:["staff-register"]}),q.refetch(),...(listOnly?[]:[dashboard.refetch()])]);
     }catch(e){setError(errorTH(e));}finally{setDeletingId(null);}
   };
   const openCorrectionEditor=(row:{id:string;correction_deadline?:string|null})=>{
@@ -201,7 +191,7 @@ export default function StaffDashboard({
       });
       setEditingCorrection(null);
       setSuccess("แก้ไขกำหนดส่งเอกสารสำเร็จ และแจ้งผู้สมัครผ่านเว็บไซต์แล้ว");
-      await Promise.all([q.refetch(),...(listOnly?[]:[dashboard.refetch()])]);
+      await Promise.all([qc.invalidateQueries({queryKey:["staff-register"]}),q.refetch(),...(listOnly?[]:[dashboard.refetch()])]);
     }catch(e){setError(errorTH(e));}
     finally{setSavingCorrection(false);}
   };
@@ -217,25 +207,15 @@ export default function StaffDashboard({
     try{
       await rpc("staff_reject_expired_correction",{p_id:row.id,p_reason:reason.trim()});
       setSuccess("บันทึกผลไม่ผ่านคุณสมบัติของ "+name+" และแจ้งผู้สมัครเรียบร้อยแล้ว");
-      await Promise.all([q.refetch(),...(listOnly?[]:[dashboard.refetch()])]);
+      await Promise.all([qc.invalidateQueries({queryKey:["staff-register"]}),q.refetch(),...(listOnly?[]:[dashboard.refetch()])]);
     }catch(e){setError(errorTH(e));}finally{setDeletingId(null);}
-  };
-  const restoreApplication=async(id:string)=>{
-    if(!window.confirm("กู้คืนใบสมัครนี้กลับสู่รายการหลัก?"))return;
-    setDeletingId(id);setError("");setSuccess("");
-    try{
-      await rpc("admin_restore_application",{p_id:id});
-      setSuccess("กู้คืนใบสมัครสำเร็จแล้ว");
-      await Promise.all([q.refetch(),...(listOnly?[]:[dashboard.refetch()]),archived.refetch()]);
-    }catch(e){setError(errorTH(e));}
-    finally{setDeletingId(null);}
   };
   const counts = dashboard.data?.statuses || {};
   return (
     <>
       <Title
         eyebrow="RECRUITMENT OVERVIEW"
-        title={listOnly ? (recordsOnly ? "คลังใบสมัครที่ตรวจแล้ว / ปิดรับสมัคร" : "ใบสมัครที่ยังเปิดรับสมัครและรอตรวจ") : "ภาพรวมการรับสมัคร"}
+        title={executive?"รายงานสำหรับผู้บริหาร":summary?"สถิติการรับสมัคร":listOnly ? (recordsOnly ? "คลังใบสมัครที่ตรวจแล้ว / ปิดรับสมัคร" : "ใบสมัครที่ยังเปิดรับสมัครและรอตรวจ") : "ภาพรวมการรับสมัคร"}
         description={listOnly
           ? recordsOnly
             ? "ใบสมัครที่ตรวจแล้ว หรืออยู่ในตำแหน่งที่ปิดรับสมัคร สามารถค้นหา เปิดตรวจ และดาวน์โหลดเอกสารย้อนหลังได้ โดยไม่ลบข้อมูล"
@@ -243,7 +223,7 @@ export default function StaffDashboard({
           : "แสดงเฉพาะใบสมัครที่ยืนยันส่งแล้ว โดยสถิติและรายการปรับตามตัวกรองที่เลือก"}
         action={
           <div className="flex gap-2 no-print">
-            {a.can("reports") && (
+            {!summary && a.can("reports") && (
               <button
                 className="btn outline small"
                 disabled={exporting}
@@ -261,7 +241,6 @@ export default function StaffDashboard({
       />
       {error && <Notice kind="error">{error}</Notice>}
       {success && <Notice kind="success">{success}</Notice>}
-      {!listOnly && <StaffApplicationNotifications />}
       <section className="filter-card no-print">
         <div className="filter-grid staff-filters">
           <Select
@@ -357,6 +336,12 @@ export default function StaffDashboard({
               );
             })}
           </div>
+          {executive && <section className="panel">
+            <h2>สรุปผลการตรวจคุณสมบัติ</h2>
+            <p>ตรวจแล้ว {(counts.eligible||0)+(counts.ineligible||0)} ราย จากใบสมัครที่ส่งแล้ว {dashboard.data?.total||0} ราย</p>
+            <p>ผ่านคุณสมบัติ {counts.eligible||0} ราย · ไม่ผ่าน {counts.ineligible||0} ราย · ถอนใบสมัคร {counts.withdrawn||0} ราย</p>
+            <small>ข้อมูล ณ {dateTH(new Date(dashboard.dataUpdatedAt).toISOString(),true)}</small>
+          </section>}
           <div className="chart-grid">
             <PositionApplicationChart
               data={dashboard.data?.jobs || []}
@@ -388,36 +373,7 @@ export default function StaffDashboard({
           </section>
         </State>
       )}
-      {a.role === "admin" && (
-        <section className="panel no-print">
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div>
-              <h2>คลังสำรองใบสมัคร</h2>
-              <p className="muted">ใบสมัครที่ลบออกจากรายการหลักยังเก็บข้อมูล เอกสาร และหลักฐานการเงินไว้ กู้คืนได้</p>
-            </div>
-            <button className="btn outline" type="button" onClick={() => setShowArchive(v => !v)}>
-              {showArchive ? "ปิดคลังสำรอง" : "เปิดคลังสำรอง / กู้คืน"}
-            </button>
-          </div>
-          {showArchive && (
-            <State loading={archived.isPending} error={archived.error} empty={!archived.data?.length}>
-              <div className="stack mt-3">
-                {archived.data?.map(item => (
-                  <div className="subpanel flex justify-between items-center flex-wrap gap-3" key={item.id}>
-                    <div>
-                      <strong>{item.application_number || "ไม่มีเลขผู้สมัคร"}</strong>
-                      <small>{item.personal_data?.first_name} {item.personal_data?.last_name}</small>
-                      <small>ย้ายไปสำรองเมื่อ {dateTH(item.archived_at, true)}</small>
-                    </div>
-                    <button type="button" className="btn outline small" disabled={deletingId !== null}
-                      onClick={() => void restoreApplication(item.id)}>กู้คืนใบสมัคร</button>
-                  </div>
-                ))}
-              </div>
-            </State>
-          )}
-        </section>
-      )}
+      {!summary && (
       <section className="panel">
         {listOnly && (
           <div className="notice" role="status">
@@ -565,7 +521,7 @@ export default function StaffDashboard({
             ถัดไป
           </button>
         </div>
-      </section>
+      </section>)}
     </>
   );
 }

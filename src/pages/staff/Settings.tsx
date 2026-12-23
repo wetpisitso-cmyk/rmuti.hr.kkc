@@ -1,3 +1,4 @@
+import {Link} from "react-router-dom";
 import { getLineOAUrl } from "../../lib/line-oa";
 import { useState, useRef, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,7 +15,15 @@ import {
   Notice,
   Submit,
 } from "../../components/UI";
-export default function Settings() {
+export default function Settings({view="settings"}:{view?:"settings"|"system"|"backup"|"history"}) {
+  const health = useQuery({
+    queryKey:["staff-health"],enabled:view==="system",retry:false,
+    queryFn:async()=>{
+      const {error}=await supabase.from("recruitment_rounds").select("id",{head:true}).limit(1);
+      if(error)throw error;
+      return new Date().toISOString();
+    }
+  });
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [success, setSuccess] = useState(""),
@@ -244,10 +253,12 @@ export default function Settings() {
   };
   const qc = useQueryClient();
   const q = useQuery({
+    enabled:view==="settings",
     queryKey: ["settings"],
     queryFn: () => rows("app_settings", "*", "key"),
   });
   const adminUsername = useQuery({
+    enabled:view==="settings",
     queryKey: ["admin-own-username"],
     queryFn: () => rpc<string | null>("admin_get_own_username"),
   });
@@ -265,11 +276,12 @@ export default function Settings() {
     finally { setUsernameBusy(false); }
   };
   const audit = useQuery({
+    enabled:view==="history",
     queryKey: ["audit"],
     queryFn: () =>
       rows(
         "audit_logs",
-        "id,entity,action,metadata,created_at",
+        "id,entity,action,created_at",
         "created_at",
         100,
       ),
@@ -336,8 +348,9 @@ export default function Settings() {
   };
   return (
     <>
-      <Title title="ตั้งค่าและประวัติระบบ" />
-      <form className="panel stack admin-username-settings" key={adminUsername.dataUpdatedAt} onSubmit={saveUsername}>
+      {view==="settings" && <>
+      <Title title="ตั้งค่าเว็บไซต์และเทศกาล" action={<Link className="btn primary" to="/staff/festivals">ธีมเทศกาล</Link>} />
+      <form className="panel stack admin-username-settings" key={adminUsername.data} onSubmit={saveUsername}>
         <h2>ตั้ง Username สำหรับเข้าสู่ระบบ Admin</h2>
         <p className="muted">บัญชี Admin เดิมใช้รหัสผ่านเดิมใน Supabase Auth ไม่มีการสร้างรหัสผ่านใหม่หรือเก็บรหัสผ่านใน GitHub</p>
         {adminUsername.error && <Notice kind="error">{errorTH(adminUsername.error)}</Notice>}
@@ -355,7 +368,7 @@ export default function Settings() {
       {success && <Notice kind="success">{success}</Notice>}
       <State loading={q.isPending} error={q.error}>
         <form
-          key={q.dataUpdatedAt}
+          key={JSON.stringify(c)}
           onSubmit={(e) => submit(e, "contact")}
           className="panel stack"
         >
@@ -388,7 +401,7 @@ export default function Settings() {
           <Submit busy={busy}>บันทึกข้อมูลติดต่อ</Submit>
         </form>
         <form
-          key={`privacy-${q.dataUpdatedAt}`}
+          key={`privacy-${JSON.stringify(p)}`}
           onSubmit={(e) => submit(e, "privacy")}
           className="panel stack"
         >
@@ -409,7 +422,7 @@ export default function Settings() {
           <Submit busy={busy}>บันทึกนโยบาย</Submit>
         </form>
         <form
-          key={`retention-${q.dataUpdatedAt}`}
+          key={`retention-${JSON.stringify(r)}`}
           onSubmit={(e) => submit(e, "retention")}
           className="panel stack"
         >
@@ -446,7 +459,7 @@ export default function Settings() {
             <small>QR Code ที่ตั้งค่าไว้ในปัจจุบัน</small>
           </div>
         )}
-        <form className="stack" key={`payment-${q.dataUpdatedAt}`} onSubmit={savePayment}>
+        <form className="stack" key={`payment-${JSON.stringify(payment)}`} onSubmit={savePayment}>
           <div className="form-grid">
             <Field label="ชื่อธนาคาร" name="bank_name" defaultValue={payment?.bank_name || ""} required maxLength={100} placeholder="ชื่อธนาคารตามบัญชีจริง" />
             <Field label="ชื่อบัญชี" name="account_name" defaultValue={payment?.account_name || ""} required maxLength={160} />
@@ -459,6 +472,14 @@ export default function Settings() {
           {payment?.qr_path && <label className="checkbox"><input type="checkbox" name="remove_qr" /> ไม่แสดง QR Code เดิม (คงข้อมูลบัญชีไว้)</label>}
           <button type="submit" className="btn primary" disabled={paymentBusy}>{paymentBusy ? "กำลังบันทึก…" : "บันทึกข้อมูลรับชำระเงิน"}</button>
         </form>
+      </section>
+      </>}
+      {view==="system" && <>
+      <Title title="สถานะระบบ" />
+      <section className="panel"><h2>ฐานข้อมูล Supabase</h2>
+        <State loading={health.isPending} error={health.error}>
+          <p className="work-done">เชื่อมต่อได้ · ตรวจเมื่อ {dateTH(health.data,true)}</p>
+        </State>
       </section>
       <section className="panel stack">
         <h2>ตรวจสอบ Google Drive ของมหาวิทยาลัย</h2>
@@ -475,6 +496,10 @@ export default function Settings() {
         {driveResult && <Notice kind="success">{driveResult}</Notice>}
         {driveError && <Notice kind="error">{driveError}</Notice>}
       </section>
+      </>}
+      {view==="backup" && <>
+      <Title title="สำรองและกู้คืนข้อมูล" />
+      <Restore />
       <section className="panel stack">
         <h2>สำรองไฟล์ Supabase ไป Google Drive</h2>
         <p className="muted">คัดลอกเอกสารเก่าไป Google Drive ทีละ 5 ไฟล์ ตรวจ SHA-256 จากการอ่านกลับ บันทึกผลใน Supabase โดยไม่ลบต้นฉบับหรือเปลี่ยนไฟล์ที่ระบบผู้สมัครอ้างอิง</p>
@@ -515,6 +540,9 @@ export default function Settings() {
         {cleanupMessage && <Notice kind="success">{cleanupMessage}</Notice>}
         {cleanupError && <Notice kind="error">ตรวจสอบ/ลบไม่สำเร็จ: {cleanupError}</Notice>}
       </section>
+      </>}
+      {view==="history" && <>
+      <Title title="ประวัติการใช้งาน" />
       <section className="panel">
         <h2>ประวัติการเปลี่ยนแปลงล่าสุด</h2>
         <State
@@ -544,6 +572,69 @@ export default function Settings() {
           </div>
         </State>
       </section>
+      </>}
     </>
   );
+}
+
+function Restore(){
+  const [deletingId,setDeletingId]=useState<string|null>(null);
+  const [error,setError]=useState(""),[success,setSuccess]=useState("");
+  const qc=useQueryClient();
+  const [showArchive,setShowArchive] = useState(false);
+  const archived = useQuery({
+    queryKey:["archived-applications"],
+    enabled:showArchive,
+    queryFn:async()=>{
+      const {data,error}=await supabase.from("applications")
+        .select("id,application_number,personal_data,archived_at,job_positions(title)")
+        .not("archived_at","is",null).order("archived_at",{ascending:false}).limit(100);
+      if(error)throw error;
+      return data;
+    },
+  });
+  const restoreApplication=async(id:string)=>{
+    if(!window.confirm("กู้คืนใบสมัครนี้กลับสู่รายการหลัก?"))return;
+    setDeletingId(id);setError("");setSuccess("");
+    try{
+      await rpc("admin_restore_application",{p_id:id});
+      setSuccess("กู้คืนใบสมัครสำเร็จแล้ว");
+      await Promise.all(["staff-list","staff-dashboard","archived-applications","staff-register"].map(key=>qc.invalidateQueries({queryKey:[key]})));
+    }catch(e){setError(errorTH(e));}
+    finally{setDeletingId(null);}
+  };
+  return <>
+    {error && <Notice kind="error">{error}</Notice>}
+    {success && <Notice kind="success">{success}</Notice>}
+
+        <section className="panel no-print">
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <div>
+              <h2>คลังสำรองใบสมัคร</h2>
+              <p className="muted">ใบสมัครที่ลบออกจากรายการหลักยังเก็บข้อมูล เอกสาร และหลักฐานการเงินไว้ กู้คืนได้</p>
+            </div>
+            <button className="btn outline" type="button" onClick={() => setShowArchive(v => !v)}>
+              {showArchive ? "ปิดคลังสำรอง" : "เปิดคลังสำรอง / กู้คืน"}
+            </button>
+          </div>
+          {showArchive && (
+            <State loading={archived.isPending} error={archived.error} empty={!archived.data?.length}>
+              <div className="stack mt-3">
+                {archived.data?.map(item => (
+                  <div className="subpanel flex justify-between items-center flex-wrap gap-3" key={item.id}>
+                    <div>
+                      <strong>{item.application_number || "ไม่มีเลขผู้สมัคร"}</strong>
+                      <small>{item.personal_data?.first_name} {item.personal_data?.last_name}</small>
+                      <small>ย้ายไปสำรองเมื่อ {dateTH(item.archived_at, true)}</small>
+                    </div>
+                    <button type="button" className="btn outline small" disabled={deletingId !== null}
+                      onClick={() => void restoreApplication(item.id)}>กู้คืนใบสมัคร</button>
+                  </div>
+                ))}
+              </div>
+            </State>
+          )}
+        </section>
+
+  </>;
 }

@@ -20,6 +20,7 @@ import "./footer-links.css";
 import "./campus-map.css";
 import "./home-compact.css";
 import "./christmas.css";
+import "./staff-workspace.css";
 // Handle stale Vite chunks after GitHub Pages publishes a new build.
 // Preserve hash routes so users can resume their applications.
 const FRESH_PARAM = "rmuti_fresh";
