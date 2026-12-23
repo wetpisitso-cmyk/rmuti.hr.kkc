@@ -1,0 +1,194 @@
+.sh-root {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 18px;
+  color: #143457;
+}
+.sh-head,
+.sh-heading,
+.sh-links,
+.sh-overline,
+.sh-grid article div,
+.sh-controls label,
+.sh-status {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.sh-head {
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 26px;
+  background: #102d55;
+  border-radius: 18px;
+  color: white;
+}
+.staff-main .sh-head h1 {
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1.4;
+  margin: 8px 0;
+  color: white;
+}
+.staff-main .sh-head p,
+.sh-controls label {
+  color: #ddeaf9;
+  font-size: 14px;
+  margin: 0;
+}
+.sh-overline {
+  color: #ffb672;
+  font-size: 13px;
+  font-weight: 600;
+}
+.sh-controls {
+  display: grid;
+  gap: 12px;
+}
+.sh-controls input {
+  accent-color: #ff913d;
+  width: 17px;
+  height: 17px;
+}
+.sh-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.staff-shell .staff-main .sh-grid article.panel {
+  margin: 0;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  align-items: flex-start;
+}
+.sh-grid article div {
+  font-weight: 600;
+  font-size: 14px;
+}
+.sh-grid article svg {
+  color: #386691;
+}
+.sh-grid strong {
+  font-size: clamp(20px, 2vw, 28px);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.sh-root small,
+.sh-caption {
+  color: #536981;
+  font-size: 13px;
+  display: block;
+}
+.sh-heading {
+  padding-bottom: 14px;
+}
+.sh-heading h2 {
+  font-size: 20px;
+  margin: 0;
+}
+.sh-heading button {
+  margin-left: auto;
+}
+.sh-status {
+  width: fit-content;
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: 20px;
+  padding: 5px 10px;
+  gap: 5px;
+}
+.sh-ok {
+  background: #e0f7eb;
+  color: #09603a;
+}
+.sh-error {
+  background: #ffebec;
+  color: #a42032;
+}
+.sh-warning {
+  background: #fff1d4;
+  color: #8c4706;
+}
+.sh-unknown {
+  background: #eef2f7;
+  color: #465b72;
+}
+.sh-line {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) 148px minmax(0, 2fr) 78px;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid #e7edf5;
+  padding: 15px 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.sh-line > small {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sh-caption {
+  margin: 12px 0;
+}
+.sh-links {
+  gap: 18px;
+  font-weight: 600;
+  color: #155b99;
+}
+@media (max-width: 1200px) {
+  .sh-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1070px) {
+  .sh-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .sh-line > div {
+    grid-column: 1/-1;
+  }
+  .sh-line > small {
+    text-align: left;
+  }
+  .sh-line > small:empty {
+    display: none;
+  }
+  .sh-heading button {
+    margin-left: 0;
+  }
+}
+@media (max-width: 550px) {
+  .sh-head {
+    padding: 18px;
+  }
+  .sh-grid {
+    gap: 9px;
+  }
+  .staff-shell .staff-main .sh-grid article.panel {
+    padding: 12px;
+  }
+  .sh-grid article div {
+    display: grid;
+    gap: 6px;
+  }
+  .sh-controls {
+    width: 100%;
+  }
+  .sh-line {
+    font-size: 14px;
+  }
+  .sh-status {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .sh-grid,
+  .sh-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

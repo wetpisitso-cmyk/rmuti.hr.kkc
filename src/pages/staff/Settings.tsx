@@ -1,3 +1,4 @@
+import {lazy} from "react";
 import {Link} from "react-router-dom";
 import { getLineOAUrl } from "../../lib/line-oa";
 import { useState, useRef, type FormEvent } from "react";
@@ -15,15 +16,8 @@ import {
   Notice,
   Submit,
 } from "../../components/UI";
+const SystemHealth=lazy(()=>import("./SystemHealth"));
 export default function Settings({view="settings"}:{view?:"settings"|"system"|"backup"|"history"}) {
-  const health = useQuery({
-    queryKey:["staff-health"],enabled:view==="system",retry:false,
-    queryFn:async()=>{
-      const {error}=await supabase.from("recruitment_rounds").select("id",{head:true}).limit(1);
-      if(error)throw error;
-      return new Date().toISOString();
-    }
-  });
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [success, setSuccess] = useState(""),
@@ -34,34 +28,6 @@ export default function Settings({view="settings"}:{view?:"settings"|"system"|"b
     [paymentBusy, setPaymentBusy] = useState(false),
     [paymentError, setPaymentError] = useState(""),
     [paymentSuccess, setPaymentSuccess] = useState("");
-  const [driveBusy, setDriveBusy] = useState(false);
-  const [driveResult, setDriveResult] = useState("");
-  const [driveError, setDriveError] = useState("");
-  const checkDrive = async () => {
-    setDriveBusy(true); setDriveResult(""); setDriveError("");
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error("UNAUTHORIZED");
-      const response = await fetch(`${supabaseUrl}/functions/v1/check-drive-connection`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-          apikey: publishableKey,
-          "Content-Type": "application/json",
-        },
-        body: "{}",
-      });
-      const status = await response.json();
-      if (!response.ok || !status.connected) {
-        throw new Error(status.error || (status.folder_status === "no_write_access"
-          ? "GDRIVE_FOLDER_WRITE_DENIED" : "GDRIVE_CONNECTION_FAILED"));
-      }
-      setDriveResult("เชื่อมต่อ Service Account และมีสิทธิ์สร้างไฟล์ใน Google Drive ของมหาวิทยาลัยแล้ว (ยังไม่ได้ทดสอบอัปโหลด)");
-    } catch (error) {
-      const code = error instanceof Error ? error.message : "GDRIVE_CONNECTION_FAILED";
-      setDriveError("ตรวจสอบ Google Drive ไม่ผ่าน: " + code);
-    } finally { setDriveBusy(false); }
-  };
   const [testDriveBusy, setTestDriveBusy] = useState(false);
   const [testDriveMessage, setTestDriveMessage] = useState("");
   const [testDriveError, setTestDriveError] = useState("");
@@ -475,26 +441,15 @@ export default function Settings({view="settings"}:{view?:"settings"|"system"|"b
       </section>
       </>}
       {view==="system" && <>
-      <Title title="สถานะระบบ" />
-      <section className="panel"><h2>ฐานข้อมูล Supabase</h2>
-        <State loading={health.isPending} error={health.error}>
-          <p className="work-done">เชื่อมต่อได้ · ตรวจเมื่อ {dateTH(health.data,true)}</p>
-        </State>
-      </section>
+      <SystemHealth />
       <section className="panel stack">
-        <h2>ตรวจสอบ Google Drive ของมหาวิทยาลัย</h2>
-        <p className="muted">ตรวจเฉพาะ Service Account และสิทธิ์โฟลเดอร์ โดยไม่อัปโหลดหรือเปิดเผยเอกสารผู้สมัคร ระบบรับสมัครยังใช้ Supabase Storage จนกว่าจะผ่านการทดสอบและเปิดใช้งานโดยผู้ดูแล</p>
-        <button type="button" className="btn outline" disabled={driveBusy} onClick={() => void checkDrive()}>
-          {driveBusy ? "กำลังตรวจสอบ…" : "ตรวจการเชื่อมต่อ Google Drive"}
-        </button>
+        <h2>ทดสอบการอัปโหลด Google Drive ด้วยตนเอง</h2>
         <p className="muted">การทดสอบต่อไปจะสร้างภาพตัวอย่าง 1 พิกเซลในโฟลเดอร์ที่กำหนด อ่านกลับเพื่อตรวจความถูกต้อง แล้วย้ายไฟล์ทดสอบลงถังขยะ โดยไม่แตะข้อมูลผู้สมัคร</p>
         <button type="button" className="btn outline" disabled={testDriveBusy} onClick={() => void testDriveStorage()}>
           {testDriveBusy ? "กำลังทดสอบอัปโหลด…" : "ทดสอบอัปโหลดและอ่านไฟล์ Google Drive"}
         </button>
         {testDriveMessage && <Notice kind="success">{testDriveMessage}</Notice>}
         {testDriveError && <Notice kind="error">ทดสอบไม่ผ่าน: {testDriveError}</Notice>}
-        {driveResult && <Notice kind="success">{driveResult}</Notice>}
-        {driveError && <Notice kind="error">{driveError}</Notice>}
       </section>
       </>}
       {view==="backup" && <>
