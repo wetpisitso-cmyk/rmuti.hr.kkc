@@ -171,7 +171,12 @@ export function WelcomeDialog({
           ref={button}
           onClick={onEnter}
         >
-          {preview ? "กลับไปแก้ไข" : "เข้าสู่เว็บไซต์ มทร.อีสาน ขอนแก่น"}
+          {preview ? "กลับไปแก้ไข" : (
+            <span>
+              <span style={{ whiteSpace: "nowrap" }}>เข้าสู่เว็บไซต์ สมัครงานออนไลน์</span>{"  "}
+              <span style={{ whiteSpace: "nowrap" }}>มทร.อีสานขอนแก่น</span>
+            </span>
+          )}
           <ArrowRight size={19} />
         </button>
         {count > 1 && (
