@@ -149,8 +149,11 @@ function VisitorCount() {
   );
 }
 
-function Entrance({ value, pending }: { value: unknown; pending: boolean }) {
-  const [entered, setEntered] = useState(false);
+function Entrance({ value, pending, onEnter }: {
+  value: unknown;
+  pending: boolean;
+  onEnter: () => void;
+}) {
   const [slow, setSlow] = useState(false);
   const config = parseWelcome(value);
   useEffect(() => {
@@ -158,13 +161,17 @@ function Entrance({ value, pending }: { value: unknown; pending: boolean }) {
     const timer = window.setTimeout(() => setSlow(true), 1800);
     return () => window.clearTimeout(timer);
   }, [pending]);
-  if (entered || (!pending && !config?.enabled)) return null;
+  if (!pending && !config?.enabled) return null;
   if (pending && !slow) return <div className="wi-loading" role="status">กำลังเปิดเว็บไซต์…</div>;
-  return <WelcomeDialog items={config?.items || [campus]} onEnter={() => setEntered(true)} />;
+  return <WelcomeDialog items={config?.items || [campus]} onEnter={onEnter} />;
 }
 
 export function Layout() {
   const location = useLocation();
+  // Only a fresh page load at home can open the welcome screen.
+  const [entranceKey, setEntranceKey] = useState(() =>
+    location.pathname === "/" ? location.key : null,
+  );
   const a = useAuth(),
     nav = useNavigate();
   const [open, setOpen] = useState(false);
@@ -258,7 +265,13 @@ export function Layout() {
   };
   return (
     <>
-      {location.pathname==="/" && <Entrance key={location.key} value={settings?.find(s=>s.key==="welcome_slides")?.value} pending={waitingSettings}/>}
+      {location.pathname === "/" && entranceKey === location.key && (
+        <Entrance
+          value={settings?.find((s) => s.key === "welcome_slides")?.value}
+          pending={waitingSettings}
+          onEnter={() => setEntranceKey(null)}
+        />
+      )}
       <ChristmasTheme />
       <header className="header">
         <div className="university-topbar">
