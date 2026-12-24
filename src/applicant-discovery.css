@@ -1,0 +1,144 @@
+#recruitment-calendar .calendar-fold,
+.job-filters button, .news-filters button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  min-height: 42px;
+  padding: 8px 15px;
+  border-radius: 12px;
+  border: 1px solid #d8e2ef;
+  color: #123566;
+  background: white;
+  cursor: pointer;
+}
+#recruitment-calendar .calendar-fold {
+  flex: none;
+  z-index: 1;
+  box-shadow: 0 3px 12px #041d4830;
+}
+#recruitment-calendar .calendar-fold[aria-expanded=true] svg { transform: rotate(180deg); }
+#recruitment-calendar #calendar-body[hidden] { display: none; }
+#recruitment-calendar .calendar-fold:hover,
+.news-filters button:hover, .job-filters button:enabled:hover {
+  background: #fff3e8;
+  border-color: #fa8027;
+}
+.job-filters {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) auto;
+  gap: 12px;
+  margin: 14px 0;
+}
+.job-filters label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #d8e2ef;
+  border-radius: 12px;
+  padding: 0 10px;
+  min-width: 0;
+  color: #23456e;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: white;
+}
+.job-filters label svg { flex: none; color: #b9500c; }
+.job-filters label select {
+  min-width: 0;
+  width: 100%;
+  border: none;
+  background: white;
+  font: inherit;
+  font-weight: 500;
+  color: #304d72;
+  text-overflow: ellipsis;
+  padding: 9px 4px;
+  min-height: 44px;
+  cursor: pointer;
+  box-shadow: none;
+}
+.job-filters button:disabled { cursor: default; color: #697d97; background: #f6f8fb; }
+.job-filters label:focus-within, .job-filters button:focus-visible,
+#recruitment-calendar .calendar-fold:focus-visible, .news-filters button:focus-visible {
+  outline: 3px solid #ff9635;
+  outline-offset: 2px;
+}
+.rmuti-apple-home .home-results-frame .job-grid > .job-card:only-child { grid-column: 1 / -1; }
+.job-description { min-width: 0; overflow-wrap: anywhere; }
+.job-description p { margin: 6px 0; }
+.job-deadline {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 15px;
+  margin: 10px 0 14px;
+  background: #ecf4ff;
+  border: 1px solid #dce9f6;
+  border-radius: 12px;
+  color: #123967;
+}
+.job-deadline.is-urgent { background: #fff5e9; border-color: #ffdec1; color: #a64204; }
+.job-deadline strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+.job-deadline time { color: #415672; font-size: 13px; }
+.news-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.news-filters button span {
+  background: #edf3fa;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+.news-filters button[aria-pressed=true] { color: white; background: #103661; border-color: #103661; }
+.news-filters button[aria-pressed=true] span { color: #122f56; background: #ffb26b; }
+@media (min-width: 960px) {
+  #home-job-results .job-grid > .job-card:only-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(345px, 36%);
+    gap: 12px 26px;
+    align-items: center;
+    padding: 22px;
+  }
+  #home-job-results .job-card:only-child .card-top { margin: 0; justify-content: flex-start; gap: 12px; }
+  #home-job-results .job-card:only-child .job-description { grid-area: 2 / 1 / 4 / 2; }
+  #home-job-results .job-card:only-child .job-deadline {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: start;
+    padding: 16px;
+    margin: 0;
+  }
+  #home-job-results .job-card:only-child .job-deadline strong { font-size: 19px; }
+  #home-job-results .job-card:only-child .job-card-bottom {
+    grid-area: 3 / 2;
+    align-self: end;
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+}
+@media (max-width: 760px) {
+  .job-filters { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .job-filters button:disabled { display: none; }
+  .news-filters { gap: 6px; }
+  .news-filters button { font-size: 13px; padding: 8px 10px; }
+  #recruitment-calendar .recruitment-calendar-b-hero { gap: 8px; }
+  #recruitment-calendar .calendar-fold { font-size: 13px; padding: 8px; gap: 3px; }
+  #recruitment-calendar:has(.calendar-fold) .recruitment-calendar-heading-text :is(p, .recruitment-calendar-kicker) { display: none; }
+  #recruitment-calendar:has(.calendar-fold) .recruitment-calendar-heading-text h2 { font-size: 18px; }
+}
+@media (max-width: 420px) {
+  #recruitment-calendar:has(.calendar-fold) .recruitment-calendar-heading-icon { display: none; }
+}
+
+.ann-search input[type=search]::-webkit-search-cancel-button { display: none; }

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight, BriefcaseBusiness, CalendarDays, ChevronLeft, ChevronRight,
-  Clock3, MapPin, Users, Timer, CheckCircle2,
+  ChevronDown, Clock3, MapPin, Users, Timer, CheckCircle2,
 } from "lucide-react";
 import type { Job } from "../types/models";
 import { dateTH } from "../lib/format";
@@ -38,7 +38,21 @@ function initialMonth(jobs: readonly Job[]) {
   return { year:y, month:m };
 }
 
-export default function RecruitmentCalendar({ jobs }: { jobs: readonly Job[] }) {
+const collapseKey = "rmuti-kkc.calendar.collapsed";
+
+export default function RecruitmentCalendar({
+  jobs, now, collapsible = false,
+}: { jobs: readonly Job[]; now?: number; collapsible?: boolean }) {
+  const [collapsed, setCollapsed] = useState(() => {
+    if (!collapsible) return false;
+    try { return localStorage.getItem(collapseKey) === "1"; }
+    catch { return false; }
+  });
+  function toggleCalendar() {
+    setCollapsed(!collapsed);
+    try { localStorage.setItem(collapseKey, collapsed ? "0" : "1"); }
+    catch { /* Folding still works when storage is disabled. */ }
+  }
   const allJobs = useMemo(() => publishedRecruitmentJobs(jobs), [jobs]);
   const initial = useMemo(() => initialMonth(allJobs), [allJobs]);
   const [monthOffset, setMonthOffset] = useState(0);
@@ -58,7 +72,7 @@ export default function RecruitmentCalendar({ jobs }: { jobs: readonly Job[] }) 
   const dayKey = activeDay === null ? null : calendarDateKey(displayed.year, displayed.month, activeDay);
   const dayJobs = dayKey ? jobsOnCalendarDay(monthJobs, dayKey) : [];
   const listedJobs = dayKey ? dayJobs : monthJobs;
-  const currentTime = Date.now();
+  const currentTime = now ?? Date.now();
   const openCount = monthJobs.filter(j => ["open","closing"].includes(recruitmentPhase(j,currentTime))).length;
   const closingCount = monthJobs.filter(j => recruitmentPhase(j,currentTime)==="closing").length;
   const monthVacancies = monthJobs.reduce((sum,j)=>sum+j.vacancies,0);
@@ -81,8 +95,15 @@ export default function RecruitmentCalendar({ jobs }: { jobs: readonly Job[] }) 
             <p>ตรวจสอบช่วงเวลารับสมัคร เลือกวันที่ และดูรายละเอียดตำแหน่งงานได้ทันที</p>
           </div>
         </div>
-        <CalendarDays className="recruitment-calendar-b-hero-art" size={116} strokeWidth={1.4} aria-hidden="true" />
+        {!collapsible ? (
+          <CalendarDays className="recruitment-calendar-b-hero-art" size={116} strokeWidth={1.4} aria-hidden="true" />
+        ) : <button type="button" className="calendar-fold" aria-controls="calendar-body"
+          aria-expanded={!collapsed} onClick={toggleCalendar}>
+          <ChevronDown size={17} aria-hidden="true" />
+          {collapsed ? "แสดงปฏิทิน" : "พับปฏิทิน"}
+        </button>}
       </header>
+      <div hidden={collapsed} id="calendar-body">
       <div className="recruitment-calendar-b-overview" aria-label={`สถิติรับสมัครเดือน${monthName} ${displayed.year+543}`}>
         <div className="recruitment-calendar-b-stat is-primary">
           <span className="recruitment-calendar-b-stat-icon"><BriefcaseBusiness size={25} /></span>
@@ -209,6 +230,7 @@ export default function RecruitmentCalendar({ jobs }: { jobs: readonly Job[] }) 
         </div>
         <p className="recruitment-calendar-footnote">แสดงตามเวลาประเทศไทยและข้อมูลประกาศรับสมัครจริง (พ.ศ.)</p>
       </footer>
+      </div>
     </section>
   );
 }
