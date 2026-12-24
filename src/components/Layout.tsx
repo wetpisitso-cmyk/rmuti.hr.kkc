@@ -406,10 +406,12 @@ export function Layout() {
               เอกสารส่วนบุคคลเข้าถึงตามสิทธิ์
             </span>
             <VisitorCount />
-            <small className="footer-credit" lang="en">
-              <strong>Designed &amp; Developed by Wetpisit Sopa</strong>
+            <small className="footer-credit" lang="th">
+              <strong>พัฒนาและออกแบบระบบโดย</strong>
               <br />
-              RMUTI Khon Kaen
+              นายเวชพิสิฐ โสภา
+              <br />
+              แผนกบริหารงานบุคคล วิทยาเขตขอนแก่น
             </small>
           </div>
         </div>
