@@ -1,6 +1,10 @@
 import { ChristmasTrim } from "../components/ChristmasTrim";
 import { useState } from "react";
 import "../announcements-page.css";
+import "../applicant-discovery.css";
+import { useRecruitmentClock } from "../hooks/useRecruitmentClock";
+import { jobLevels, matchesJob, newsCategory, newsTabs, remainingTime, type NewsTab } from "../lib/applicant-discovery";
+import { recruitmentPhase } from "../lib/recruitment-calendar";
 import { getHomeStatDestination, type HomeStatAction } from "../lib/home-stat-navigation";
 import { Link, useParams } from "react-router-dom";
 import { LineOAButton } from "../components/LineOAButton";
@@ -12,6 +16,7 @@ import {
   UserRound,
   FileCheck2,
   BriefcaseBusiness,
+  Timer,
   CalendarDays,
   Building2,
   ChevronRight,
@@ -36,7 +41,7 @@ import { bannerUrl } from "../lib/announcementBanner";
 import RecruitmentCalendar from "../components/RecruitmentCalendar";
 import CampusMap from "../components/CampusMap";
 import { supabase } from "../lib/supabase";
-export function jobState(j: Job) {
+export function jobState(j: Job, now = Date.now()) {
   if (
     !j.recruitment_rounds ||
     j.archived ||
@@ -45,15 +50,24 @@ export function jobState(j: Job) {
     !j.recruitment_rounds.published
   )
     return "closed";
-  const now = Date.now();
-  return now < new Date(j.recruitment_rounds.opens_at).getTime()
-    ? "upcoming"
-    : now > new Date(j.recruitment_rounds.closes_at).getTime()
-      ? "closed"
-      : "open";
+  const phase = recruitmentPhase(j, now);
+  return phase === "closing" ? "open" : phase;
 }
-function JobCard({ job: j }: { job: Job }) {
-  const s = jobState(j);
+
+function Deadline({ job, now }: { job: Job; now: number }) {
+  const close = job.recruitment_rounds.closes_at;
+  const left = Date.parse(close) - now;
+  if (jobState(job, now) !== "open") return null;
+  return (
+    <div className={"job-deadline" + (left <= 48 * 3600000 ? " is-urgent" : "")}>
+      <strong role="timer"><Timer size={18} aria-hidden="true" />{remainingTime(left)}</strong>
+      <time dateTime={close}>ปิดรับ {dateTH(close, true)} น. (เวลาไทย)</time>
+    </div>
+  );
+}
+
+function JobCard({ job: j, now }: { job: Job; now: number }) {
+  const s = jobState(j, now);
   return (
     <article className="job-card">
       <div className="card-top">
@@ -73,17 +87,17 @@ function JobCard({ job: j }: { job: Job }) {
               : "ปิดรับสมัคร"}
         </span>
       </div>
-      <small className="job-type">{j.employment_type}</small>
-      <h3>{j.title}</h3>
-      <p>
-        <Building2 size={16} />
-        {j.departments?.name}
-      </p>
-      <p>
-        <CalendarDays size={16} />
-        {dateTH(j.recruitment_rounds.opens_at)} –{" "}
-        {dateTH(j.recruitment_rounds.closes_at)}
-      </p>
+      <div className="job-description">
+        <small className="job-type">{j.employment_type}</small>
+        <h3>{j.title}</h3>
+        <p><Building2 size={16} />{j.departments?.name}</p>
+        <p><GraduationCap size={16} />คุณวุฒิที่กำหนด {jobLevels(j).join(" และ ")}</p>
+        <p>
+          <CalendarDays size={16} />
+          {dateTH(j.recruitment_rounds.opens_at)} – {dateTH(j.recruitment_rounds.closes_at)}
+        </p>
+      </div>
+      <Deadline job={j} now={now} />
       <div className="job-card-bottom">
         <span>
           <strong>{j.vacancies}</strong> อัตรา
@@ -109,6 +123,10 @@ function JobCard({ job: j }: { job: Job }) {
 }
 export function Home() {
   const { jobs } = useCatalog();
+  const now = useRecruitmentClock(jobs.data);
+  const [level, setLevel] = useState("");
+  const [department, setDepartment] = useState("");
+  const resetFilters = () => { setLevel(""); setDepartment(""); };
   const [state, setState] = useState("open"),
     [vacanciesFirst, setVacanciesFirst] = useState(false);
   const list = (jobs.data || []).filter(
@@ -117,19 +135,24 @@ export function Home() {
       !j.archived &&
       j.recruitment_rounds?.published &&
       !j.recruitment_rounds.archived &&
-      (state === "all" || jobState(j) === state),
+      (state === "all" || jobState(j, now) === state),
   );
-  const displayedJobs = vacanciesFirst ? [...list].sort((a, b) => b.vacancies - a.vacancies || a.title.localeCompare(b.title, "th")) : list;
+  const levels = [...new Set(list.flatMap(jobLevels))].sort((a,b) => a.localeCompare(b,"th"));
+  const departments = [...new Map(list.map(j => [j.department_id, j.departments?.name || "ไม่ระบุหน่วยงาน"]))]
+    .sort((a,b) => a[1].localeCompare(b[1],"th"));
+  const filtered = list.filter(j => matchesJob(j, level, department));
+  const displayedJobs = vacanciesFirst ? filtered.sort((a, b) => b.vacancies - a.vacancies || a.title.localeCompare(b.title, "th")) : filtered;
   const news = useQuery({
     queryKey: ["announcements", "home"],
     queryFn: () => rows<Announcement>("announcements", "*", "created_at", 3),
   });
   const open = (jobs.data || []).filter(
     (j) =>
-      j.published && j.recruitment_rounds?.published && jobState(j) === "open",
+      j.published && j.recruitment_rounds?.published && jobState(j, now) === "open",
   );
   const navigateStat = (action: HomeStatAction) => {
     const destination = getHomeStatDestination(action, open.length > 0);
+    resetFilters();
     setState(destination.filter);
     setVacanciesFirst(destination.vacanciesFirst);
     document.getElementById(destination.section)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -217,7 +240,7 @@ export function Home() {
         </button>
       </div>
       <State loading={jobs.isPending} error={jobs.error}>
-        <RecruitmentCalendar jobs={jobs.data || []} />
+        <RecruitmentCalendar jobs={jobs.data || []} now={now} collapsible />
       </State>
       <div className="container section home-content-sections" id="positions">
         <section id="home-job-results" className="home-content-frame home-results-frame" aria-label="รายการตำแหน่งรับสมัคร">
@@ -228,16 +251,39 @@ export function Home() {
             </div>
             <span className="section-count" aria-live="polite">พบ {displayedJobs.length} ตำแหน่ง</span>
           </div>
-        {!jobs.isPending && !jobs.error && state === "open" && displayedJobs.length === 0 && (
-          <p className="muted">ขณะนี้ยังไม่มีตำแหน่งเปิดรับสมัคร สามารถติดตามประกาศรับสมัครครั้งถัดไปได้ที่หน้าเว็บไซต์</p>
-        )}
-        <State loading={jobs.isPending} error={jobs.error} empty={!displayedJobs.length}>
-          <div className="job-grid">
-            {displayedJobs.map((j) => (
-              <JobCard key={j.id} job={j} />
-            ))}
-          </div>
-        </State>
+          <State loading={jobs.isPending} error={jobs.error}>
+            {list.length > 0 && (
+              <div className="job-filters" role="group" aria-label="กรองตำแหน่งงาน">
+                <label><GraduationCap size={18} />คุณวุฒิ
+                  <select value={level} onChange={e => setLevel(e.target.value)}>
+                    <option value="">ทุกคุณวุฒิ</option>
+                    {levels.map(v => <option key={v}>{v}</option>)}
+                    {level && !levels.includes(level) && <option>{level}</option>}
+                  </select>
+                </label>
+                <label><Building2 size={17} />หน่วยงาน
+                  <select value={department} onChange={e => setDepartment(e.target.value)}>
+                    <option value="">ทุกหน่วยงาน</option>
+                    {departments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                    {department && !departments.some(([id]) => id === department) &&
+                      <option value={department}>หน่วยงานที่เลือก (ปิดรับแล้ว)</option>}
+                  </select>
+                </label>
+                <button type="button" disabled={!level && !department} onClick={resetFilters}>
+                  <X size={15} /> ล้างตัวกรอง
+                </button>
+              </div>
+            )}
+            {!list.length ? (
+              <p className="muted">ขณะนี้ยังไม่มีตำแหน่งเปิดรับสมัคร สามารถติดตามกำหนดการครั้งถัดไปได้ที่ข่าวและประกาศ</p>
+            ) : !displayedJobs.length ? (
+              <p className="muted" role="status">ไม่พบตำแหน่งที่ตรงกับเงื่อนไข ลองเปลี่ยนคุณวุฒิหรือหน่วยงาน หรือล้างตัวกรอง</p>
+            ) : (
+              <div className="job-grid">
+                {displayedJobs.map(j => <JobCard key={j.id} job={j} now={now} />)}
+              </div>
+            )}
+          </State>
         </section>
         <section id="home-news-section" className="home-content-frame home-news-frame" aria-label="ประกาศและข่าวสาร">
         <Title
@@ -308,6 +354,7 @@ export function Home() {
 export function JobDetail() {
   const { id } = useParams();
   const { jobs } = useCatalog();
+  const now = useRecruitmentClock(jobs.data);
   const j = jobs.data?.find((j) => j.id === id);
   return (
     <div className="container section">
@@ -363,14 +410,15 @@ export function JobDetail() {
               </div>
               <aside>
                 <div className="panel sticky-summary">
-                  <span className={`badge ${jobState(j)}`}>
-                    {jobState(j) === "open"
+                  <span className={`badge ${jobState(j, now)}`}>
+                    {jobState(j, now) === "open"
                       ? "เปิดรับสมัคร"
-                      : jobState(j) === "upcoming"
+                      : jobState(j, now) === "upcoming"
                         ? "เตรียมเปิดรับ"
                         : "ปิดรับสมัคร"}
                   </span>
                   <h2>รายละเอียดการรับสมัคร</h2>
+                  <Deadline job={j} now={now} />
                   <dl className="summary-list">
                     <dt>จำนวน</dt>
                     <dd>{j.vacancies} อัตรา</dd>
@@ -385,7 +433,7 @@ export function JobDetail() {
                       {j.fee_amount > 0 ? money(j.fee_amount) : "ไม่เรียกเก็บ"}
                     </dd>
                   </dl>
-                  {jobState(j) === "open" && (
+                  {jobState(j, now) === "open" && (
                     <Link className="btn primary w-full" to={`/apply/${j.id}`}>
                       สมัครตำแหน่งนี้ <ArrowRight size={18} />
                     </Link>
@@ -410,6 +458,7 @@ export function JobDetail() {
   );
 }
 export function Announcements() {
+  const [tab, setTab] = useState<NewsTab>("ทั้งหมด");
   const [keyword, setKeyword] = useState("");
   const [sort, setSort] = useState<"newest" | "oldest">("newest");
   const q = useQuery({
@@ -418,8 +467,11 @@ export function Announcements() {
   });
   const published = (q.data || []).filter((a) => a.published);
   const term = keyword.trim().toLocaleLowerCase("th");
-  const visible = published
-    .filter((a) => !term || (a.title + " " + (a.content || "")).toLocaleLowerCase("th").includes(term))
+  const matches = published
+    .filter((a) => !term || (a.title + " " + (a.content || "")).toLocaleLowerCase("th").includes(term));
+  const categories = matches.map(a => newsCategory(a.title));
+  const visible = matches
+    .filter((_, index) => tab === "ทั้งหมด" || categories[index] === tab)
     .sort((a, b) => sort === "newest"
       ? new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       : new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
@@ -477,6 +529,14 @@ export function Announcements() {
           </div>
         </div>
         <State loading={q.isPending} error={q.error} empty={!published.length}>
+          <div className="news-filters" role="group" aria-label="ประเภทประกาศ">
+            {newsTabs.map(name => (
+              <button key={name} type="button" aria-pressed={name === tab} onClick={() => setTab(name)}>
+                {name}
+                <span>{name === "ทั้งหมด" ? matches.length : categories.filter(v => v === name).length}</span>
+              </button>
+            ))}
+          </div>
           <div className="ann-results-note" role="status">
             แสดง {numberTH(visible.length)} จาก {numberTH(published.length)} ประกาศ
           </div>
@@ -496,7 +556,7 @@ export function Announcements() {
                     </Link>
                     <div className="ann-card-body">
                       <div className="ann-meta">
-                        <span className="ann-category">ข่าวและประกาศ</span>
+                        <span className="ann-category">{newsCategory(a.title)}</span>
                         <span className="ann-date"><CalendarDays size={14} aria-hidden="true" /> {dateTH(a.created_at)}</span>
                       </div>
                       <h2><Link to={"/announcements/" + a.id}>{a.title}</Link></h2>
@@ -519,9 +579,9 @@ export function Announcements() {
           ) : (
             <div className="ann-empty" role="status">
               <Search size={35} aria-hidden="true" />
-              <h3>ไม่พบประกาศที่ตรงกับคำค้นหา</h3>
-              <p>ลองใช้คำค้นอื่น หรือกดล้างคำค้นหาเพื่อดูประกาศทั้งหมด</p>
-              <button className="ann-view" type="button" onClick={() => setKeyword("")}>แสดงประกาศทั้งหมด</button>
+              <h3>ไม่พบประกาศที่ตรงกับเงื่อนไข</h3>
+              <p>ลองเปลี่ยนประเภทประกาศหรือคำค้นหา</p>
+              <button className="ann-view" type="button" onClick={() => { setKeyword(""); setTab("ทั้งหมด"); }}>แสดงประกาศทั้งหมด</button>
             </div>
           )}
         </State>
