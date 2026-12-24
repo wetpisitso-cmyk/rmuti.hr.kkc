@@ -406,6 +406,11 @@ export function Layout() {
               เอกสารส่วนบุคคลเข้าถึงตามสิทธิ์
             </span>
             <VisitorCount />
+            <small className="footer-credit" lang="en">
+              <strong>Designed &amp; Developed by Wetpisit Sopa</strong>
+              <br />
+              RMUTI Khon Kaen
+            </small>
           </div>
         </div>
       </footer>
