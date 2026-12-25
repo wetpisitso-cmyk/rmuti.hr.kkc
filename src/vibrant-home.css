@@ -175,7 +175,7 @@
 .header .main-nav>a.active:not(.btn)::after{height:3px;background:#f47721}
 .header .main-nav>.btn{border-radius:14px}
 .header .brand strong{letter-spacing:-.025em;font-weight:900}
-.header .brand strong span{color:#f47721;font-size:12px}
+.header .brand strong span{color:#f47721;font:inherit;letter-spacing:inherit}
 .header .brand small{color:#547091;font-weight:500}
 @media(max-width:800px){.header .main-nav.open{background:#fff;border:1px solid #dce8f5;box-shadow:0 18px 38px #102d5520;border-radius:18px;padding:20px;z-index:60}}
 
