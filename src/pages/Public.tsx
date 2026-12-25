@@ -1,4 +1,3 @@
-import { ChristmasTrim } from "../components/ChristmasTrim";
 import { useState } from "react";
 import "../announcements-page.css";
 import "../applicant-discovery.css";
@@ -159,56 +158,39 @@ export function Home() {
   };
   return (
     <div className="rmuti-apple-home">
-      <div className="hero">
-        <div className="container hero-inner">
-          <div>
-            <div className="hero-tag">
-              <span /> RMUTI KHON KAEN · RECRUITMENT
-            </div>
-            <h1>
-              โอกาสใหม่
-              <br />
-              <span>เริ่มต้นที่ <b>มทร.อีสาน ขอนแก่น</b></span>
-            </h1>
-            <h2 className="hero-subtitle">ระบบรับสมัครบุคลากรออนไลน์</h2>
-            <p>มหาวิทยาลัยเทคโนโลยีราชมงคลอีสาน วิทยาเขตขอนแก่น</p>
-            <p className="hero-support-copy">ร่วมเป็นส่วนหนึ่งในการขับเคลื่อนการศึกษา นวัตกรรม และพัฒนาสังคม ไปกับ มทร.อีสาน วิทยาเขตขอนแก่น</p>
-            <div className="hero-actions">
-              <button type="button" onClick={() => navigateStat("positions")} className="btn primary">
-                <BriefcaseBusiness size={18} /> ดูตำแหน่งที่เปิดรับ <ArrowRight size={18} />
-              </button>
-              <Link className="btn hero-outline" to="/login">
-                <UserRound size={18}/> เข้าสู่ระบบ
-              </Link>
-              <LineOAButton variant="hero" />
-            </div>
-            <div className="hero-caption">
-              <ShieldCheck size={15}/> สมัครสมาชิก · กรอกข้อมูล · ติดตามผลได้ในที่เดียว
-            </div>
+      <section id="careers" aria-labelledby="careers-title">
+        <div className="careers-copy">
+          <div className="careers-label">RMUTI KHON KAEN &nbsp;/&nbsp; CAREERS</div>
+          <h1 id="careers-title">
+            โอกาสใหม่
+            <span>เริ่มต้นที่ <b>มทร.อีสาน ขอนแก่น</b></span>
+          </h1>
+          <h2>ระบบรับสมัครบุคลากรออนไลน์</h2>
+          <p>มหาวิทยาลัยเทคโนโลยีราชมงคลอีสาน วิทยาเขตขอนแก่น</p>
+          <div className="careers-actions">
+            <button type="button" onClick={() => navigateStat("positions")}>
+              <BriefcaseBusiness size={20} /> ดูตำแหน่งที่เปิดรับ <ArrowRight size={18} />
+            </button>
+            <Link to="/login">
+              <UserRound size={20} /> เข้าสู่ระบบ
+            </Link>
+            <LineOAButton variant="hero" />
           </div>
-          <div className="campus-visual">
-            <ChristmasTrim />
-            <div className="campus-photo-frame">
-              <img
-                src={`${import.meta.env.BASE_URL}rmuti-building.webp`}
-                alt="อาคารมหาวิทยาลัยเทคโนโลยีราชมงคลอีสาน วิทยาเขตขอนแก่น"
-                loading="eager"
-                decoding="async"
-                onError={(e) => { e.currentTarget.style.display = "none"; }}
-              />
-              <div className="campus-photo-quote" aria-hidden="true">สร้างคน<br/>สร้างเทคโนโลยี<br/>สร้างสังคมที่ยั่งยืน</div>
-              <div className="campus-photo-caption">
-                <span className="campus-photo-dot" />
-                <div><strong>RMUTI KHON KAEN</strong><small>มหาวิทยาลัยเทคโนโลยีราชมงคลอีสาน</small></div>
-              </div>
-            </div>
-            <div className="campus-floating-stats" aria-label="สถิติการเปิดรับสมัคร">
-              <div><BriefcaseBusiness size={19}/><span><strong>{numberTH(open.length)}</strong><small>ตำแหน่งเปิดรับ</small></span></div>
-              <div><Users size={19}/><span><strong>{numberTH(open.reduce((n, j) => n + j.vacancies, 0))}</strong><small>อัตราที่เปิดรับ</small></span></div>
-            </div>
+          <div className="careers-caption">
+            <ShieldCheck size={18} /> สมัครสมาชิก · กรอกข้อมูล · ติดตามผลได้ในที่เดียว
           </div>
         </div>
-      </div>
+        <div className="careers-photo">
+          <img
+            src={`${import.meta.env.BASE_URL}rmuti-building.webp`}
+            alt="อาคารมหาวิทยาลัยเทคโนโลยีราชมงคลอีสาน วิทยาเขตขอนแก่น"
+            width={1536}
+            height={1024}
+            fetchPriority="high"
+            onError={(e) => { e.currentTarget.style.display = "none"; }}
+          />
+        </div>
+      </section>
       <div className="container home-stats-strip" aria-label="สรุปข้อมูลการเปิดรับสมัคร">
         <div className="home-stat-intro"><Users size={27} /><span><strong>ภาพรวมการรับสมัคร</strong><small>ข้อมูลรอบปัจจุบัน</small></span></div>
         <button type="button" className="home-stat-pill home-stat-positions" onClick={() => navigateStat("positions")} aria-label={`ดูตำแหน่งที่เปิดรับสมัครทั้งหมด ${numberTH(open.length)} ตำแหน่ง`}>
