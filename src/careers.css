@@ -90,15 +90,16 @@ body:has(#careers) .header .main-nav > .btn {
 .careers-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: clamp(8px, 1vw, 16px);
+  max-width: 41vw;
+  gap: clamp(8px, .85vw, 14px);
   margin: clamp(18px, 1.7vw, 28px) 0 16px;
 }
-#careers .careers-actions > * {
+#careers .careers-actions > :is(button, a) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: clamp(6px, .6vw, 10px);
-  padding: 10px clamp(10px, 1.12vw, 18px);
+  padding: 10px clamp(10px, 1vw, 17px);
   min-height: 46px;
   border: 1px solid #e4f3ff;
   border-radius: 14px;
@@ -137,27 +138,30 @@ body:has(#careers) .header .main-nav > .btn {
   height: 100%;
   clip-path: polygon(36% 0, 100% 0, 100% 100%, 3% 100%);
 }
-.careers-photo::before { content: ""; background: linear-gradient(120deg, #ff8a0a 0 28%, #2667a6 45%); }
+.careers-photo::before { content: ""; background: linear-gradient(120deg, #ff8a0a 0 40%, #2667a6 55%); }
 .careers-photo img {
   clip-path: polygon(37.3% 0, 100% 0, 100% 100%, 3.2% 100%);
   object-fit: cover;
   object-position: 50% 0;
   filter: saturate(1.12) contrast(1.04);
 }
+@media (min-width: 801px) {
+  .careers-copy > :is(h1, h2, p) { max-width: 46vw; }
+}
 @media (max-width: 1300px) {
   body:has(#careers) .header .header-inner { width: calc(100% - 40px); }
   .careers-copy { width: 93%; }
   .careers-photo { width: 55%; }
-  .careers-actions { gap: 8px; }
-  #careers .careers-actions > * { padding-inline: 10px; }
+  .careers-actions { gap: 8px; max-width: 45vw; }
+  #careers .careers-actions > :is(button, a) { padding-inline: 10px; }
 }
 @media (min-width: 801px) and (max-width: 1130px) {
-  .careers-actions { max-width: 44vw; }
   .careers-photo { width: 52%; }
 }
 @media (max-width: 800px) {
   .careers-copy { width: 90%; padding-block: 28px 16px; text-align: center; }
   .careers-label, .careers-caption, .careers-actions { justify-content: center; }
+  .careers-actions { max-width: none; }
   #careers::before { width: 38%; left: 70%; top: 0; }
   #careers h1 { font-size: clamp(34px, 10.6vw, 56px); }
   #careers h1 span { font-size: .64em; }
@@ -173,7 +177,7 @@ body:has(#careers) .header .main-nav > .btn {
 }
 @media (max-width: 540px) {
   .careers-actions { display: grid; grid-template-columns: auto auto; }
-  #careers .careers-actions > * { padding-inline: 5px; }
+  #careers .careers-actions > :is(button, a) { padding-inline: 5px; }
   .careers-actions button, .careers-actions a:only-of-type { grid-column: 1/-1; }
   .careers-caption { gap: 6px; }
 }
