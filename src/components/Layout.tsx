@@ -458,6 +458,7 @@ const groups = [
     icon: FileSpreadsheet,
     items: [
       ["statistics", "สถิติการรับสมัคร", "reports"],
+      ["satisfaction", "ความพึงพอใจ", "reports"],
       ["finance", "รายงานการเงิน", "reports"],
       ["executive", "รายงานสำหรับผู้บริหาร", "reports"],
       ["roster", "ส่งออกเอกสารราชการ", "reports"],
