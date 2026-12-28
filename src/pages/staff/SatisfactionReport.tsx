@@ -1,27 +1,41 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Download, RefreshCw } from "lucide-react";
+import { Download, RefreshCw, SquarePen } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import { rpc } from "../../services/api";
 import { Notice, Title } from "../../components/UI";
 import { levels, questions, summarize, reportCsv, type Report } from "../../lib/satisfaction";
-import "../../satisfaction.css";
+import SatisfactionForm from "../../components/SatisfactionForm";
 
 export default function SatisfactionReport() {
   const auth = useAuth();
+  const [preview, setPreview] = useState(false);
+  const isAdmin = auth.role === "admin";
   const [round, setRound] = useState("");
   const [page, setPage] = useState(0);
   const query = useQuery({
     queryKey: ["satisfaction-report", auth.session?.user.id, round, page],
     queryFn: () => rpc<Report>("satisfaction_report", {p_round: round || null, p_page: page}),
-    enabled: auth.can("reports"),
+    enabled: auth.can("reports") && !(isAdmin && preview),
     gcTime: 0,
   });
+  if (isAdmin && preview) {
+    const close = () => setPreview(false);
+    return <div className="sat-report no-print">
+      <Title eyebrow="โหมดทดลอง · สำหรับผู้ดูแลระบบ" title="ทดลองกรอกคะแนน"
+        description="ลองตอบแบบเดียวกับผู้สมัครได้ทุกข้อ ข้อมูลทดลองจะไม่ส่งเข้าฐานข้อมูล"
+        action={<button type="button" className="btn outline" onClick={close}>กลับไปรายงาน</button>} />
+      <SatisfactionForm mode="preview" onClose={close} />
+    </div>;
+  }
   const report = query.data;
   const summary = report && summarize(report.counts[3]);
   return <div className="sat-report">
     <Title eyebrow="รายงาน" title="ความพึงพอใจต่อระบบรับสมัคร"
-      description="หนึ่งคำตอบต่อใบสมัคร คะแนนเต็ม 5 คะแนน" />
+      description="หนึ่งคำตอบต่อใบสมัคร คะแนนเต็ม 5 คะแนน"
+      action={isAdmin && <button type="button" className="sat-action no-print" onClick={() => setPreview(true)}>
+        <SquarePen size={18} aria-hidden="true" /> ทดลองกรอกคะแนน
+      </button>} />
     <div className="sat-tools">
       <label>รอบรับสมัคร
         <select value={round} onChange={e => { setRound(e.target.value); setPage(0); }}>
