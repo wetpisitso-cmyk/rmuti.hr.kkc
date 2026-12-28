@@ -1,4 +1,4 @@
-import { test, expect } from "vitest";
+import { test, expect, vi } from "vitest";
 import react from "@vitejs/plugin-react";
 import { build } from "vite";
 import { execFileSync } from "node:child_process";
@@ -48,6 +48,8 @@ test.skipIf(!existsSync(chrome))("admin preview is repeatable and never submits 
         output.textContent="PASS";
       } catch(e) { output.textContent=String(renderError || e) }
     `;
+    // Vite otherwise sees Vitest's NODE_ENV=test and emits jsxDEV with the production runtime.
+    vi.stubEnv("NODE_ENV", "production");
     await build({
       configFile:false, logLevel:"error", mode:"production",
       define:{"process.env.NODE_ENV":JSON.stringify("production")},
@@ -72,6 +74,7 @@ test.skipIf(!existsSync(chrome))("admin preview is repeatable and never submits 
       {encoding:"utf8",timeout:20000,stdio:["ignore","pipe","pipe"]});
     expect(html).toContain("<output>PASS</output>");
   } finally {
+    vi.unstubAllEnvs();
     rmSync(dir,{recursive:true,force:true});
   }
 },35000);
