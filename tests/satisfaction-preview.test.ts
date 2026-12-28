@@ -1,4 +1,5 @@
 import { test, expect } from "vitest";
+import react from "@vitejs/plugin-react";
 import { build } from "vite";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -18,7 +19,8 @@ test.skipIf(!existsSync(chrome))("admin preview is repeatable and never submits 
       import { flushSync } from "react-dom";
       import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
       import Report from "./src/pages/staff/SatisfactionReport";
-      const root = createRoot(document.querySelector("main"));
+      let renderError;
+      const root = createRoot(document.querySelector("main"), {onUncaughtError: e=>{renderError=e}});
       const client = new QueryClient();
       const render = () => flushSync(() => root.render(h(QueryClientProvider,{client},h(Report))));
       const check = (ok, step) => { if(!ok) throw Error(step) };
@@ -29,7 +31,7 @@ test.skipIf(!existsSync(chrome))("admin preview is repeatable and never submits 
         window.calls = [];
         window.role = "hr";
         render();
-        check(!find("ทดลองกรอกคะแนน"), "staff visibility");
+        check(!!document.querySelector(".sat-report") && !find("ทดลองกรอกคะแนน"), "staff visibility");
         window.role = "admin";
         render();
         click(find("ทดลองกรอกคะแนน"));
@@ -42,15 +44,15 @@ test.skipIf(!existsSync(chrome))("admin preview is repeatable and never submits 
         check(!document.querySelector("input:checked") && document.querySelector("textarea").value==="","reset");
         click(find("กลับไปรายงาน"));
         check(!!find("ทดลองกรอกคะแนน") && !document.querySelector("form"),"return");
-        check(window.calls.every(name=>name==="satisfaction_report"),"unexpected write");
+        check(window.calls.length > 0 && window.calls.every(name=>name==="satisfaction_report"),"unexpected write");
         output.textContent="PASS";
-      } catch(e) { output.textContent=String(e) }
+      } catch(e) { output.textContent=String(renderError || e) }
     `;
     await build({
       configFile:false, logLevel:"error", mode:"production",
       define:{"process.env.NODE_ENV":JSON.stringify("production")},
-      plugins:[{
-        name:"survey-preview-fixtures",
+      plugins:[react(), {
+        name:"survey-preview-fixtures", enforce:"pre",
         resolveId(id) {
           if(id===entry) return entry;
           if(id.endsWith("/hooks/useAuth")) return "\0fake-auth";
