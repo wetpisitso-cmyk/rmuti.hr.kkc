@@ -36,6 +36,7 @@ import PaymentBankDetails from "../components/PaymentBankDetails";
 import ApplicantSubmissionForm from "../components/ApplicantSubmissionForm";
 import type { AdminSignature } from "../components/AdminSignaturePad";
 import { outcomeLabels, statuses } from "../types/models";
+import Satisfaction from "../components/Satisfaction";
 import ApplicantStatusAlert from "../components/ApplicantStatusAlert";
 export default function ApplicationView() {
   const { id } = useParams(),
@@ -169,6 +170,10 @@ export default function ApplicationView() {
                 {a.application_number ? ` · เลขผู้สมัคร ${a.application_number}` : " · รอเจ้าหน้าที่ตรวจสอบและกำหนดเลขผู้สมัคร"}
               </Notice>
             )}
+            {auth.role === "applicant" && a.user_id === auth.session?.user.id &&
+              a.submitted_at && !a.archived_at && !["draft", "withdrawn"].includes(a.status) && (
+                <Satisfaction key={a.id} applicationId={a.id} userId={a.user_id} />
+              )}
             {a.submitted_at && !printAccess.isPending && !printAccess.data && <Notice>ใบสมัคร PDF ยังดาวน์โหลดไม่ได้ กรุณารอ Admin ตรวจสอบและกดยืนยันให้ดาวน์โหลด</Notice>}
             {error && <Notice kind="error">{error}</Notice>}
             {success && <Notice kind="success">{success}</Notice>}

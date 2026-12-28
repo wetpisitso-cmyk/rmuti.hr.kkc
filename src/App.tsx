@@ -29,6 +29,7 @@ const Print = lazy(() =>
   })),
 );
 const StaffDashboard = lazy(() => import("./pages/staff/Dashboard"));
+const SatisfactionReport = lazy(() => import("./pages/staff/SatisfactionReport"));
 const ApplicantRoster = lazy(() => import("./pages/staff/ApplicantRoster"));
 const PaymentSlips = lazy(() => import("./pages/staff/PaymentSlips"));
 const ExamCards = lazy(() => import("./pages/staff/ExamCards"));
@@ -128,6 +129,7 @@ export default function App() {
                     path="executive"
                     element={<StaffDashboard key="exec" summary executive />}
                   />
+                  <Route path="satisfaction" element={<SatisfactionReport />} />
                   <Route path="roster" element={<ApplicantRoster />} />
                   <Route path="payment-slips" element={<PaymentSlips />} />
                 </Route>
